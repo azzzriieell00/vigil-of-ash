@@ -10,7 +10,7 @@
   player). Connections to the global bus use bound methods so they auto-disconnect on free.
 - **Pure logic is separate and unit-tested** (`DamageCalculator`, `Progression`, `Inventory`,
   components, `SaveManager.validate/migrate`).
-- **Small files with one job.** The largest script (player controller) is ~800 lines and covers one
+- **Small files with one job.** The largest script (player controller) is ~930 lines and covers one
   concern.
 
 ## Layout

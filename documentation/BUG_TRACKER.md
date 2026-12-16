@@ -34,4 +34,4 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-005 | Low | Cape can clip through legs during rolls |
 | KI-006 | Info | Rendering performance on real GPUs is unmeasured (only software rendering available while building) |
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
-| KI-008 | Low | "Leaked instances at exit" engine report in headless runs (static material caches); harmless |
+| KI-008 | Info | Exit-time leak reports in headless runs: inspected with `--verbose`, they are audio playbacks held by the dummy audio driver and pending timers at quit (static caches are now cleared on exit) |
