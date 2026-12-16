@@ -101,6 +101,33 @@ func armor_totals() -> Dictionary:
 	return t
 
 
+## Equip load: weapon + worn armour against capacity from Endurance.
+func equip_load() -> float:
+	var total := 0.0
+	var w := weapon()
+	if w:
+		total += w.weight
+	for slot in equipped_armor:
+		var it := DataRegistry.item(equipped_armor[slot])
+		if it:
+			total += it.weight
+	return total
+
+
+func max_equip_load() -> float:
+	return 40.0 + float(attributes.get(&"endurance", 10)) * 1.5
+
+
+## light < 30%  <= medium < 70% <= heavy
+func load_tier() -> StringName:
+	var r := equip_load() / max_equip_load()
+	if r < 0.3:
+		return &"light"
+	if r < 0.7:
+		return &"medium"
+	return &"heavy"
+
+
 func flask_heal() -> float:
 	return Progression.flask_heal(int(attributes[&"devotion"]), flask_level)
 

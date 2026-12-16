@@ -6,7 +6,7 @@ const SFX_DIR := "res://assets/audio/sfx/"
 const POOL_3D := 24
 const POOL_2D := 8
 ## Sound keys that have numbered variants (key_0.wav, key_1.wav ...)
-const VARIANTS := {&"swing_light": 3, &"hit_metal": 3, &"footstep_stone": 4, &"enemy_grunt": 2}
+const VARIANTS := {&"swing_light": 3, &"hit_metal": 3, &"footstep_stone": 4, &"footstep_earth": 3, &"footstep_wood": 3, &"enemy_grunt": 2}
 
 var _streams: Dictionary = {}
 var _pool3d: Array[AudioStreamPlayer3D] = []

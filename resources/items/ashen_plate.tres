@@ -17,5 +17,6 @@ absorb_physical = 0.13
 absorb_fire = 0.1
 poise = 14.0
 visual = &"set_ashen"
+weight = 11.0
 heal_amount = 0.0
 embers_value = 0

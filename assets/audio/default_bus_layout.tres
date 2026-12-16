@@ -1,4 +1,4 @@
-[gd_resource type="AudioBusLayout" load_steps=6 format=3]
+[gd_resource type="AudioBusLayout" load_steps=8 format=3]
 
 [sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_mwo4r"]
 
@@ -6,11 +6,15 @@
 
 [sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_1c8n0"]
 
-[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_uvk5q"]
+[sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_uvk5q"]
+
+[sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_c08tm"]
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_7l1qa"]
 threshold = -12.0
 ratio = 3.0
 
-[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_c08tm"]
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_4ng5a"]
 room_size = 0.85
 damping = 0.45
 spread = 0.8
@@ -24,6 +28,10 @@ bus/0/effect/1/effect = SubResource("AudioEffectHardLimiter_pldmy")
 bus/0/effect/1/enabled = true
 bus/0/effect/2/effect = SubResource("AudioEffectHardLimiter_1c8n0")
 bus/0/effect/2/enabled = true
+bus/0/effect/3/effect = SubResource("AudioEffectHardLimiter_uvk5q")
+bus/0/effect/3/enabled = true
+bus/0/effect/4/effect = SubResource("AudioEffectHardLimiter_c08tm")
+bus/0/effect/4/enabled = true
 bus/1/name = &"Music"
 bus/1/solo = false
 bus/1/mute = false
@@ -36,7 +44,7 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
-bus/2/effect/0/effect = SubResource("AudioEffectCompressor_uvk5q")
+bus/2/effect/0/effect = SubResource("AudioEffectCompressor_7l1qa")
 bus/2/effect/0/enabled = true
 bus/3/name = &"Ambience"
 bus/3/solo = false
@@ -62,5 +70,5 @@ bus/6/mute = false
 bus/6/bypass_fx = false
 bus/6/volume_db = 0.0
 bus/6/send = &"Master"
-bus/6/effect/0/effect = SubResource("AudioEffectReverb_c08tm")
+bus/6/effect/0/effect = SubResource("AudioEffectReverb_4ng5a")
 bus/6/effect/0/enabled = true

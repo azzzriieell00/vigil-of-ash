@@ -14,18 +14,18 @@ var world: Node3D
 var nav_root: Node3D
 var deco: Node3D
 var rng := RandomNumberGenerator.new()
-var info := {"lanterns": [], "enemies": [], "pickups": [], "inscriptions": [], "gates": [], "boss": {}, "zones": []}
+var info := {"lanterns": [], "enemies": [], "pickups": [], "inscriptions": [], "gates": [], "boss": {}, "zones": [], "breakables": []}
 
-var m_wall: StandardMaterial3D
-var m_stone: StandardMaterial3D
-var m_floor: StandardMaterial3D
-var m_cobble: StandardMaterial3D
-var m_ground: StandardMaterial3D
-var m_wood: StandardMaterial3D
-var m_iron: StandardMaterial3D
-var m_bronze: StandardMaterial3D
-var m_bark: StandardMaterial3D
-var m_dark: StandardMaterial3D
+var m_wall: Material
+var m_stone: Material
+var m_floor: Material
+var m_cobble: Material
+var m_ground: Material
+var m_wood: Material
+var m_iron: Material
+var m_bronze: Material
+var m_bark: Material
+var m_dark: Material
 
 
 func build(w: Node3D, nav: Node3D) -> Dictionary:
@@ -35,13 +35,14 @@ func build(w: Node3D, nav: Node3D) -> Dictionary:
 	deco.name = "Props"
 	world.add_child(deco)
 	rng.seed = 7741
-	m_wall = MaterialLib.textured("castle_wall", Color(0.82, 0.8, 0.76), 0.45)
-	m_stone = MaterialLib.textured("cathedral_stone", Color(0.8, 0.77, 0.72), 0.3)
-	m_floor = MaterialLib.textured("flagstone", Color(0.85, 0.83, 0.8), 0.42)
-	m_cobble = MaterialLib.textured("cobblestone", Color(0.8, 0.78, 0.74), 0.9)
-	m_ground = MaterialLib.textured("ash_ground", Color(0.75, 0.73, 0.7), 0.2)
-	m_wood = MaterialLib.textured("old_wood", Color(0.75, 0.7, 0.65), 0.6)
-	m_iron = MaterialLib.armor("steel", Color(0.22, 0.21, 0.2), 0.3)
+	m_wall = MaterialLib.weathered("castle_wall", Color(0.82, 0.8, 0.76), 0.45)
+	m_stone = MaterialLib.weathered("cathedral_stone", Color(0.8, 0.77, 0.72), 0.3)
+	m_floor = MaterialLib.weathered("flagstone", Color(0.85, 0.83, 0.8), 0.42, &"floor")
+	m_cobble = MaterialLib.weathered("cobblestone", Color(0.8, 0.78, 0.74), 0.9, &"floor")
+	m_ground = MaterialLib.weathered("ash_ground", Color(0.75, 0.73, 0.7), 0.2, &"floor")
+	m_ground.set_meta(&"surface", &"earth")
+	m_wood = MaterialLib.weathered("old_wood", Color(0.75, 0.7, 0.65), 0.6, &"wood")
+	m_iron = MaterialLib.weathered("steel", Color(0.3, 0.28, 0.26), 1.2, &"metal")
 	m_bronze = MaterialLib.textured("blackened_bronze", Color(0.7, 0.58, 0.45), 0.25, 0.85)
 	m_bark = MaterialLib.textured("bark", Color(0.6, 0.55, 0.5), 0.8, 0.0, false)
 	m_dark = MaterialLib.flat(Color(0.02, 0.02, 0.02), 1.0)
@@ -71,6 +72,7 @@ func box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, collid
 		cs.shape = sh
 		sb.add_child(cs)
 		sb.add_child(mi)
+		sb.set_meta(&"surface", mat.get_meta(&"surface", &"stone") if mat else &"stone")
 		(parent if parent else nav_root).add_child(sb)
 		sb.position = pos
 		sb.rotation_degrees = rot
@@ -150,8 +152,29 @@ func pillar(pos: Vector3, h: float, r: float, mat: Material, broken := false) ->
 				Vector3(rng.randf_range(0, 40), rng.randf_range(0, 90), rng.randf_range(0, 40)), false)
 
 
-## Approximated round arch spanning two points at a given spring height.
+## Gothic equilateral (pointed) arch: two arcs of radius = span, each centred on the
+## opposite springer, meeting at an apex 0.87 x span above the spring line.
 func arch(a: Vector3, b: Vector3, spring_y: float, thickness: float, depth: float, mat: Material) -> void:
+	var span := Vector2(b.x - a.x, b.z - a.z)
+	var sl := span.length()
+	var dir := Vector3(span.x, 0, span.y) / sl
+	var yaw := atan2(-span.y, span.x)
+	var segs := 6
+	for side in 2:
+		var center := b if side == 0 else a
+		for i in segs:
+			var t0 := PI / 3.0 * i / segs
+			var t1 := PI / 3.0 * (i + 1) / segs
+			var tm := (t0 + t1) * 0.5
+			var ang := PI - tm if side == 0 else tm
+			var p := Vector3(center.x, spring_y, center.z) + dir * cos(ang) * sl + Vector3.UP * sin(ang) * sl
+			var seg_len := 2.0 * sl * sin((t1 - t0) * 0.5) + 0.04
+			var tilt := rad_to_deg(ang) + 90.0
+			box(Vector3(seg_len, thickness, depth), p, mat, Vector3(0, rad_to_deg(yaw), tilt), false)
+
+
+## Rounded arch (kept for the Romanesque gatehouse vault, older than the cathedral).
+func round_arch(a: Vector3, b: Vector3, spring_y: float, thickness: float, depth: float, mat: Material) -> void:
 	var span := Vector2(b.x - a.x, b.z - a.z)
 	var radius := span.length() * 0.5
 	var center := (a + b) * 0.5
@@ -193,6 +216,176 @@ func stairs(from: Vector3, to: Vector3, width: float, mat: Material) -> void:
 	ramp.position = (from + to) * 0.5 + Vector3(0, 0.02, 0)
 	ramp.rotation_degrees = Vector3(pitch, yaw - 90.0 + 90.0, 0)
 	ramp.look_at_from_position(ramp.position, to + Vector3(0, 0.02, 0), Vector3.UP)
+
+
+# ================================================================== gothic elements
+## A vault rib: an arc of boxes from a to b rising `rise` above the spring height.
+func rib(a: Vector3, b: Vector3, rise: float, thick: float, mat: Material) -> void:
+	var segs := 10
+	for i in segs:
+		var t0 := float(i) / segs
+		var t1 := float(i + 1) / segs
+		var p0 := a.lerp(b, t0) + Vector3.UP * sin(PI * t0) * rise
+		var p1 := a.lerp(b, t1) + Vector3.UP * sin(PI * t1) * rise
+		var mid := (p0 + p1) * 0.5
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(thick, thick * 1.4, p0.distance_to(p1) + 0.04)
+		mi.mesh = bm
+		mi.material_override = mat
+		deco.add_child(mi)
+		mi.look_at_from_position(mid, p1, Vector3.UP if absf((p1 - p0).normalized().y) < 0.95 else Vector3.RIGHT)
+
+
+func spired_tower(base: Vector3, radius: float, height: float, spire: float) -> void:
+	cyl(radius, radius * 1.08, height, base + Vector3(0, height * 0.5, 0), m_stone, true, 8)
+	cyl(radius * 1.15, radius * 1.15, 0.6, base + Vector3(0, height + 0.3, 0), m_stone, false, 8)
+	cyl(0.0, radius * 0.95, spire, base + Vector3(0, height + 0.6 + spire * 0.5, 0), m_iron, false, 8)
+	for i in 8:  # pinnacles around the spire's base
+		var a := TAU * i / 8.0
+		var p := base + Vector3(cos(a) * radius * 1.05, height + 0.6, sin(a) * radius * 1.05)
+		cyl(0.0, 0.18, 1.8, p + Vector3(0, 0.9, 0), m_stone, false, 4)
+	for k in 3:  # lancet slits
+		var y := height * (0.35 + k * 0.2)
+		for j in 4:
+			var a := TAU * j / 4.0 + PI / 8.0
+			box(Vector3(0.35, 1.6, 0.1), base + Vector3(cos(a) * (radius + 0.02), y, sin(a) * (radius + 0.02)), m_dark, Vector3(0, -rad_to_deg(a) + 90, 0), false)
+
+
+func rose_window(center: Vector3, radius: float, yaw: float, tint: Color) -> void:
+	var glass := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = 0.05
+	cm.radial_segments = 32
+	glass.mesh = cm
+	glass.material_override = MaterialLib.emissive(tint, 0.8)
+	deco.add_child(glass)
+	glass.position = center
+	glass.rotation_degrees = Vector3(90, yaw, 0)
+	var b := Basis(Vector3.UP, deg_to_rad(yaw))
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius * 0.95
+	tm.outer_radius = radius * 1.12
+	ring.mesh = tm
+	ring.material_override = m_stone
+	deco.add_child(ring)
+	ring.position = center
+	ring.rotation_degrees = Vector3(90, yaw, 0)
+	for i in 12:  # radiating tracery spokes and petals
+		var a := TAU * i / 12.0
+		var p := center + b * Vector3(cos(a) * radius * 0.5, sin(a) * radius * 0.5, 0.06)
+		box(Vector3(radius, 0.07, 0.1), p, m_stone, Vector3(0, yaw, rad_to_deg(a)), false)
+	var hub := MeshInstance3D.new()
+	var hm := TorusMesh.new()
+	hm.inner_radius = radius * 0.18
+	hm.outer_radius = radius * 0.28
+	hub.mesh = hm
+	hub.material_override = m_stone
+	deco.add_child(hub)
+	hub.position = center + b * Vector3(0, 0, 0.06)
+	hub.rotation_degrees = Vector3(90, yaw, 0)
+
+
+## Crouching winged gargoyle: an original grotesque, posed from the thrall rig in stone.
+func gargoyle(pos: Vector3, yaw: float) -> void:
+	var rig := KnightRig.new()
+	deco.add_child(rig)
+	rig.build(&"thrall", &"")
+	rig.position = pos
+	rig.rotation_degrees.y = yaw
+	rig.scale = Vector3.ONE * 0.85
+	rig.apply_pose(&"land")
+	var stone := MaterialLib.weathered("cathedral_stone", Color(0.6, 0.6, 0.58), 1.2)
+	for m in rig.meshes:
+		m.material_override = stone
+	var chest := rig.joints[&"Chest"] as Node3D
+	for sx in [-1.0, 1.0]:
+		for k in 3:
+			var wing := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.04, 0.55 - k * 0.12, 0.5)
+			wing.mesh = bm
+			wing.material_override = stone
+			chest.add_child(wing)
+			wing.position = Vector3(sx * (0.2 + k * 0.05), 0.25 + k * 0.05, 0.22 + k * 0.12)
+			wing.rotation_degrees = Vector3(-30 - k * 10, sx * 25, sx * (35 + k * 10))
+	var head := rig.joints[&"Head"] as Node3D
+	for sx in [-1.0, 1.0]:
+		var horn := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.0
+		hm.bottom_radius = 0.035
+		hm.height = 0.22
+		horn.mesh = hm
+		horn.material_override = stone
+		head.add_child(horn)
+		horn.position = Vector3(sx * 0.08, 0.24, 0.02)
+		horn.rotation_degrees = Vector3(-30, 0, sx * -25)
+
+
+func bookshelf(pos: Vector3, yaw: float) -> void:
+	var holder := Node3D.new()
+	deco.add_child(holder)
+	holder.position = pos
+	holder.rotation_degrees.y = yaw
+	box(Vector3(1.6, 2.2, 0.45), Vector3(0, 1.1, 0), m_wood, Vector3.ZERO, false, holder)
+	var colors := [Color(0.3, 0.08, 0.06), Color(0.12, 0.16, 0.1), Color(0.25, 0.18, 0.1), Color(0.1, 0.1, 0.14)]
+	for shelf in 4:
+		var x := -0.7
+		while x < 0.65:
+			var w := rng.randf_range(0.04, 0.09)
+			var h := rng.randf_range(0.22, 0.34)
+			if rng.randf() > 0.15:
+				var lean := rng.randf_range(-12, 12) if rng.randf() < 0.2 else 0.0
+				box(Vector3(w, h, 0.28), Vector3(x, 0.15 + shelf * 0.52 + h * 0.5, -0.1), MaterialLib.cloth(colors[rng.randi() % colors.size()]), Vector3(0, 0, lean), false, holder)
+			x += w + 0.008
+	var col := StaticBody3D.new()
+	col.collision_layer = Layers.WORLD
+	col.set_meta(&"surface", &"wood")
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(1.6, 2.2, 0.45)
+	cs.shape = sh
+	cs.position = Vector3(0, 1.1, 0)
+	col.add_child(cs)
+	nav_root.add_child(col)
+	col.position = pos
+	col.rotation_degrees.y = yaw
+
+
+func sarcophagus(pos: Vector3, yaw: float, lid_open: bool) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(yaw))
+	box(Vector3(1.0, 0.8, 2.2), pos + Vector3(0, 0.4, 0), m_stone, Vector3(0, yaw, 0))
+	var lid_off := b * Vector3(0.35, 0, 0.25) if lid_open else Vector3.ZERO
+	box(Vector3(1.1, 0.18, 2.3), pos + Vector3(0, 0.89, 0) + lid_off, m_stone, Vector3(0, yaw + (14.0 if lid_open else 0.0), 0), false)
+	var effigy := KnightRig.new()
+	deco.add_child(effigy)
+	effigy.build(&"statue", &"longsword")
+	effigy.apply_pose(&"rest")
+	effigy.scale = Vector3.ONE * 0.5
+	effigy.position = pos + Vector3(0, 1.0, 0) + lid_off + b * Vector3(0, 0, 0.45)
+	effigy.rotation_degrees = Vector3(-90, yaw, 0)
+	for m in effigy.meshes:
+		m.material_override = m_stone
+
+
+func weapon_rack(pos: Vector3, yaw: float) -> void:
+	var holder := Node3D.new()
+	deco.add_child(holder)
+	holder.position = pos
+	holder.rotation_degrees.y = yaw
+	box(Vector3(1.8, 0.1, 0.12), Vector3(0, 1.5, 0), m_wood, Vector3.ZERO, false, holder)
+	box(Vector3(1.8, 0.1, 0.25), Vector3(0, 0.12, 0), m_wood, Vector3.ZERO, false, holder)
+	for i in 4:
+		if i == 2:
+			continue  # one taken long ago
+		var sword := WeaponVisual.build(&"rusted_sword")
+		holder.add_child(sword)
+		sword.position = Vector3(-0.65 + i * 0.43, 0.2, 0)
+		sword.rotation_degrees = Vector3(90 + rng.randf_range(-6, 6), 0, rng.randf_range(-4, 4))
 
 
 # ================================================================== props
@@ -406,12 +599,18 @@ func window(pos: Vector3, yaw: float, w: float, h: float, tint: Color) -> void:
 		box(Vector3(0.08, h, 0.12), pos + b * Vector3(-w * 0.5 + w * (i + 0.5) / 3.0 - w / 6.0 + w / 6.0, 0, 0.04), m_stone, Vector3(0, yaw, 0), false)
 	for j in 3:
 		box(Vector3(w, 0.08, 0.12), pos + b * Vector3(0, -h * 0.5 + h * (j + 1) / 4.0, 0.04), m_stone, Vector3(0, yaw, 0), false)
-	var l := OmniLight3D.new()
-	l.light_color = tint
-	l.light_energy = 1.6
-	l.omni_range = 9.0
-	deco.add_child(l)
-	l.position = pos + b * Vector3(0, 0, 1.2)
+	# moonlight through coloured glass: a tinted shaft falling across the floor
+	var sp := SpotLight3D.new()
+	sp.light_color = tint.lerp(Color(0.7, 0.75, 0.9), 0.25)
+	sp.light_energy = 4.0
+	sp.light_volumetric_fog_energy = 2.5
+	sp.spot_range = 18.0
+	sp.spot_angle = 16.0
+	sp.spot_attenuation = 0.8
+	sp.shadow_enabled = false
+	deco.add_child(sp)
+	sp.position = pos + b * Vector3(0, 2.2, -1.5)
+	sp.look_at(pos + b * Vector3(0, -8.5, 7.0), Vector3.UP)
 
 
 func pew(pos: Vector3, yaw: float, broken := false) -> void:
@@ -513,7 +712,7 @@ func _courtyard() -> void:
 	wall(Vector2(16.75, 3), Vector2(16.75, -7), 9, 1.5, m_wall, 0, true)
 	wall(Vector2(16.75, -10), Vector2(16.75, -30), 9, 1.5, m_wall, 0, true)
 	box(Vector3(1.5, 4.8, 3.0), Vector3(16.75, 6.6, -8.5), m_wall)
-	arch(Vector3(16.75, 0, -7), Vector3(16.75, 0, -10), 2.8, 0.35, 1.7, m_stone)
+	round_arch(Vector3(16.75, 0, -7), Vector3(16.75, 0, -10), 2.8, 0.35, 1.7, m_stone)
 	for c in [Vector3(-17, 0, 3), Vector3(17, 0, 3), Vector3(-17, 0, -31), Vector3(17, 0, -31)]:
 		cyl(2.6, 2.9, 13, c + Vector3(0, 6.5, 0), m_wall, true, 18)
 		for i in 6:
@@ -528,6 +727,8 @@ func _courtyard() -> void:
 	dead_tree(Vector3(-12, 0, -24), 6.5)
 	dead_tree(Vector3(12, 0, -3), 5.0)
 	well(Vector3(6.5, 0, -16))
+	for b in [Vector3(13.8, 0, -27.5), Vector3(14.6, 0, -26.6), Vector3(-14.5, 0, -3.5)]:
+		info["breakables"].append({"id": &"", "kind": Breakable.Kind.BARREL, "pos": b, "size": Vector3(0.8, 1.1, 0.8), "yaw": 0.0, "embers": 15})
 	statue(Vector3(10.5, 0, -24), 200, &"kneel")
 	info["inscriptions"].append({"pos": Vector3(10.5, 0, -22.6), "title": "Plinth of the First Keeper",
 		"text": "AUREL KEPT THE FIRST FLAME WHEN THE BELL FELL SILENT.\nWHILE ONE LANTERN BURNS, OREMUND IS NOT YET DEAD.\n\n(Beneath, scratched later: \"there is only one left\")"})
@@ -544,15 +745,22 @@ func _courtyard() -> void:
 	info["pickups"].append({"id": &"court_shard", "item": &"ember_shard", "count": 1, "pos": Vector3(-12.5, 0, -14)})
 	# the watch-captain fell on the wall walk's collapse, greatsword still in hand
 	info["pickups"].append({"id": &"court_greatsword", "item": &"keepers_greatsword", "count": 1, "pos": Vector3(-11.0, 0, -22.6)})
-	info["zones"].append({"name": &"courtyard", "aabb": AABB(Vector3(-17, -2, -30), Vector3(34, 20, 34)), "ambience": &"wind_loop"})
+	info["zones"].append({"name": &"courtyard", "aabb": AABB(Vector3(-17, -2, -30), Vector3(34, 20, 34)), "ambience": &"wind_loop", "outdoors": true})
 
 
 func _gatehouse() -> void:
 	wall(Vector2(-16, -32), Vector2(-2.6, -32), 11, 4, m_wall, 0, true)
 	wall(Vector2(2.6, -32), Vector2(16, -32), 11, 4, m_wall, 0, true)
 	box(Vector3(5.2, 5.0, 4), Vector3(0, 8.5, -32), m_wall)
-	arch(Vector3(-2.6, 0, -30.0), Vector3(2.6, 0, -30.0), 4.5, 0.4, 0.6, m_stone)
-	arch(Vector3(-2.6, 0, -34.0), Vector3(2.6, 0, -34.0), 4.5, 0.4, 0.6, m_stone)
+	round_arch(Vector3(-2.6, 0, -30.0), Vector3(2.6, 0, -30.0), 4.5, 0.4, 0.6, m_stone)
+	round_arch(Vector3(-2.6, 0, -34.0), Vector3(2.6, 0, -34.0), 4.5, 0.4, 0.6, m_stone)
+	# the cathedral's twin spired towers rise over the older gatehouse: the slice's landmark
+	for x in [-7.5, 7.5]:
+		spired_tower(Vector3(x, 0, -32.5), 2.4, 21.0, 10.0)
+	rose_window(Vector3(0, 8.9, -29.92), 1.5, 0.0, Color(0.6, 0.3, 0.12))
+	for g in [[Vector3(-16.75, 9.0, -6), -90.0], [Vector3(-16.75, 9.0, -22), -90.0], [Vector3(16.75, 9.0, -20), 90.0],
+			[Vector3(-4.2, 11.0, -30.3), 180.0], [Vector3(4.2, 11.0, -30.3), 180.0]]:
+		gargoyle(g[0], g[1])
 	box(Vector3(5.2, 0.3, 4), Vector3(0, -0.15, -32), m_floor)
 	box(Vector3(0.6, 1.5, 4), Vector3(0, 6.0, -32), m_dark, Vector3.ZERO, false)  # murder-hole shadow
 	chains(Vector3(-2.2, 5.6, -31.0), 2.0)
@@ -561,11 +769,24 @@ func _gatehouse() -> void:
 
 func _nave() -> void:
 	box(Vector3(22, 1, 42), Vector3(0, -0.5, -54), m_floor)
-	wall(Vector2(-10.5, -34), Vector2(-10.5, -75), 16, 1, m_stone)
+	wall(Vector2(-10.5, -34), Vector2(-10.5, -59.5), 16, 1, m_stone)
+	wall(Vector2(-10.5, -62.5), Vector2(-10.5, -75), 16, 1, m_stone)
+	box(Vector3(1, 12.5, 3), Vector3(-10.5, 9.75, -61), m_stone)
+	info["breakables"].append({"id": &"nave_illusory_wall", "kind": Breakable.Kind.ILLUSORY_WALL, "pos": Vector3(-10.5, 0, -61), "size": Vector3(1.0, 3.5, 3.0), "yaw": 0.0})
+	# the hidden reliquary
+	box(Vector3(4.5, 1, 5.5), Vector3(-13.25, -0.5, -61), m_floor)
+	wall(Vector2(-15.5, -58.25), Vector2(-15.5, -63.75), 5, 1, m_stone)
+	wall(Vector2(-11, -58.25), Vector2(-16, -58.25), 5, 1, m_stone)
+	wall(Vector2(-11, -63.75), Vector2(-16, -63.75), 5, 1, m_stone)
+	box(Vector3(5, 0.5, 6.5), Vector3(-13.25, 5.2, -61), m_stone)
+	sarcophagus(Vector3(-14.2, 0, -61), 90, true)
+	candles(Vector3(-12.0, 0, -59.2), 6)
+	info["pickups"].append({"id": &"reliquary_shards", "item": &"ember_shard", "count": 3, "pos": Vector3(-12.4, 0, -62.6)})
+	info["pickups"].append({"id": &"reliquary_psalter", "item": &"wardens_psalter", "count": 1, "pos": Vector3(-14.2, 1.1, -61.0)})
 	wall(Vector2(10.5, -34), Vector2(10.5, -47.5), 16, 1, m_stone)
 	wall(Vector2(10.5, -50.5), Vector2(10.5, -75), 16, 1, m_stone)
 	box(Vector3(1, 12, 3), Vector3(10.5, 10, -49), m_stone)
-	arch(Vector3(10.5, 0, -47.5), Vector3(10.5, 0, -50.5), 2.6, 0.3, 1.2, m_stone)
+	round_arch(Vector3(10.5, 0, -47.5), Vector3(10.5, 0, -50.5), 2.6, 0.3, 1.2, m_stone)
 	# north wall with the stair doorway x -2.5..2.5
 	wall(Vector2(-11, -75), Vector2(-2.5, -75), 16, 1, m_stone)
 	wall(Vector2(2.5, -75), Vector2(11, -75), 16, 1, m_stone)
@@ -574,11 +795,19 @@ func _nave() -> void:
 	for i in 6:
 		var z := -39.0 - i * 6.0
 		for x in [-5.0, 5.0]:
-			pillar(Vector3(x, 0, z), 11.0, 0.55, m_stone, i == 3 and x > 0)
+			pillar(Vector3(x, 0, z), 9.0, 0.55, m_stone, i == 3 and x > 0)
 		if i < 5:
 			for x in [-5.0, 5.0]:
 				if not (i == 3 and x > 0) and not (i == 2 and x > 0):
-					arch(Vector3(x, 0, z), Vector3(x, 0, z - 6.0), 10.4, 0.5, 1.0, m_stone)
+					arch(Vector3(x, 0, z), Vector3(x, 0, z - 6.0), 8.4, 0.5, 1.0, m_stone)
+			# ribbed vault over each bay; the ribs under the collapsed roof have fallen
+			if i != 2:
+				rib(Vector3(-5, 8.6, z), Vector3(5, 8.6, z), 5.6, 0.32, m_stone)
+				rib(Vector3(-5, 8.6, z), Vector3(5, 8.6, z - 6.0), 5.9, 0.28, m_stone)
+				if i != 1:
+					rib(Vector3(5, 8.6, z), Vector3(-5, 8.6, z - 6.0), 5.9, 0.28, m_stone)
+			for side in [-1.0, 1.0]:  # aisle ribs
+				rib(Vector3(side * 5, 8.6, z), Vector3(side * 10, 8.6, z), 3.2, 0.24, m_stone)
 	# vaulted aisle roofs, central roof broken open to the moon
 	box(Vector3(6, 0.6, 41), Vector3(-7.75, 12.5, -54.5), m_stone)
 	box(Vector3(6, 0.6, 41), Vector3(7.75, 12.5, -54.5), m_stone)
@@ -627,6 +856,8 @@ func _nave() -> void:
 	banner(Vector3(-4.2, 9.5, -71.5), 0, Color(0.3, 0.05, 0.05), 5.0)
 	banner(Vector3(4.2, 9.5, -71.5), 0, Color(0.3, 0.05, 0.05), 5.0)
 	statue(Vector3(-8.2, 0, -73), 150, &"guard", 1.1)
+	sarcophagus(Vector3(-8.2, 0, -66.5), 90, false)
+	bookshelf(Vector3(-9.7, 0, -41.5), 90)
 	statue(Vector3(8.2, 0, -73), 210, &"guard", 1.1)
 	info["inscriptions"].append({"pos": Vector3(0, 0.8, -70.2), "title": "Altar of the Vesper Bell",
 		"text": "AT EVERY DUSK THE VESPER TOLLS, AND THE DEAD OF OREMUND LIE DOWN.\n\nTHE WARDEN KEEPS THE TONGUE OF THE BELL. THE WARDEN KEEPS THE SILENCE BETWEEN.\n\n(The altar cloth is burned through where something heavy once rested.)"})
@@ -647,6 +878,9 @@ func _chapel_and_corridor() -> void:
 	box(Vector3(2.4, 1.0, 1.0), Vector3(16.3, 0.5, -55.2), m_stone)
 	box(Vector3(2.6, 0.1, 1.2), Vector3(16.3, 1.05, -55.2), m_stone, Vector3.ZERO, false)
 	candles(Vector3(15.2, 1.1, -55.2), 5)
+	bookshelf(Vector3(12.2, 0, -55.7), 180)
+	sarcophagus(Vector3(19.4, 0, -47.0), 0, false)
+	sarcophagus(Vector3(19.4, 0, -51.6), 0, true)
 	candles(Vector3(20.5, 0, -43), 6)
 	window(Vector3(21.0, 4.2, -49), -90, 1.6, 3.5, Color(0.6, 0.25, 0.12))
 	var chapel_fill := FlickerLight.new()
@@ -678,6 +912,10 @@ func _chapel_and_corridor() -> void:
 		box(Vector3(0.15, 0.5, 0.15), Vector3(21.2, 2.2, z), m_iron, Vector3(0, 0, -20), false)
 		fire(Vector3(21.0, 2.55, z), 0.35)
 	rubble(Vector3(19.5, 0, -33), 8, 1.0, m_wall)
+	weapon_rack(Vector3(21.25, 0, -18), -90)
+	for b in [[Vector3(18.3, 0, -14), Breakable.Kind.CRATE], [Vector3(18.4, 0, -15.1), Breakable.Kind.CRATE], [Vector3(20.6, 0, -24), Breakable.Kind.BARREL],
+			[Vector3(20.5, 0, -25.1), Breakable.Kind.BARREL], [Vector3(18.2, 0, -36), Breakable.Kind.CRATE]]:
+		info["breakables"].append({"id": &"", "kind": b[1], "pos": b[0], "size": Vector3(0.9, 0.9, 0.9) if b[1] == Breakable.Kind.CRATE else Vector3(0.8, 1.1, 0.8), "yaw": rng.randf_range(-20, 20), "embers": 20})
 	info["gates"].append({"id": &"courtyard_east", "pos": Vector3(16.75, 0, -8.5), "width": 3.0, "height": 4.4, "side": Vector3(1, 0, 0)})
 	info["enemies"].append({"id": &"corridor_thrall", "data": &"hollow_thrall", "pos": Vector3(19.4, 0, -28), "yaw": 0.0, "patrol": []})
 	info["pickups"].append({"id": &"corridor_ring", "item": &"ring_of_the_wick", "count": 1, "pos": Vector3(20.6, 0, -6.2)})
@@ -732,7 +970,7 @@ func _ascent_and_belfry() -> void:
 	info["boss"] = {"data": &"calvaine", "center": c, "radius": 15.0,
 		"spawn": Transform3D(Basis(Vector3.UP, PI), c + Vector3(0, 0.1, -7)),
 		"veil": Vector3(0, 4.0, -85.3), "veil_width": 5.6}
-	info["zones"].append({"name": &"belfry", "aabb": AABB(Vector3(-18, 2, -120), Vector3(36, 30, 36)), "ambience": &"wind_loop"})
+	info["zones"].append({"name": &"belfry", "aabb": AABB(Vector3(-18, 2, -120), Vector3(36, 30, 36)), "ambience": &"wind_loop", "outdoors": true})
 
 
 func _kill_plane() -> void:

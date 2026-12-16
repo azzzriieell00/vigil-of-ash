@@ -17,5 +17,6 @@ absorb_physical = 0.12
 absorb_fire = 0.08
 poise = 12.0
 visual = &"set_vigil"
+weight = 9.0
 heal_amount = 0.0
 embers_value = 0

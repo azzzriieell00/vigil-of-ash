@@ -17,5 +17,6 @@ absorb_physical = 0.05
 absorb_fire = 0.03
 poise = 4.0
 visual = &"helm_greathelm"
+weight = 3.5
 heal_amount = 0.0
 embers_value = 0
