@@ -30,6 +30,7 @@ func _ready() -> void:
 	v.add_child(_check("Invert vertical look", "invert_y"))
 	v.add_child(_check("Camera shake", "camera_shake"))
 	v.add_child(_check("Subtitles", "subtitles"))
+	v.add_child(_check("Lightning flashes (photosensitivity)", "flash_effects"))
 	v.add_child(_check("Show FPS", "show_fps"))
 	v.add_child(UITheme.rule())
 	var back := UITheme.button("Back", func(): back_pressed.emit())

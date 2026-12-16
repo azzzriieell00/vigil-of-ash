@@ -32,6 +32,51 @@ static func textured(set_name: String, tint: Color = Color.WHITE, uv_scale: floa
 	return m
 
 
+## Weathered world material (see shaders/weathered.gdshader). kind: stone | wood | metal.
+## All weathered materials share a global wetness driven by the weather system.
+static var weathered_materials: Array[ShaderMaterial] = []
+
+
+static func weathered(set_name: String, tint: Color, uv_scale: float, kind: StringName = &"stone", ground_y := 0.0) -> ShaderMaterial:
+	var key := "wth|%s|%s|%s|%s|%s" % [set_name, tint.to_html(), uv_scale, kind, ground_y]
+	if _cache.has(key):
+		return _cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/weathered.gdshader")
+	var base := "res://assets/textures/%s/" % set_name
+	m.set_shader_parameter("albedo_tex", _tex(base + "albedo.png"))
+	m.set_shader_parameter("normal_tex", _tex(base + "normal.png"))
+	m.set_shader_parameter("rough_tex", _tex(base + "roughness.png"))
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("uv_scale", uv_scale)
+	m.set_shader_parameter("ground_y", ground_y)
+	match kind:
+		&"wood":
+			m.set_shader_parameter("moss_amount", 0.25)
+			m.set_shader_parameter("moss_color", Color(0.12, 0.13, 0.07))
+			m.set_shader_parameter("grime_color", Color(0.06, 0.045, 0.03))
+			m.set_shader_parameter("streak_amount", 0.2)
+		&"metal":
+			m.set_shader_parameter("metallic_value", 0.85)
+			m.set_shader_parameter("moss_amount", 0.0)
+			m.set_shader_parameter("grime_color", Color(0.3, 0.13, 0.05))
+			m.set_shader_parameter("grime_amount", 0.8)
+			m.set_shader_parameter("streak_amount", 0.7)
+		&"floor":
+			m.set_shader_parameter("moss_amount", 0.35)
+			m.set_shader_parameter("grime_amount", 0.0)
+			m.set_shader_parameter("streak_amount", 0.0)
+	m.set_meta(&"surface", kind)
+	weathered_materials.append(m)
+	_cache[key] = m
+	return m
+
+
+static func set_wetness(w: float) -> void:
+	for m in weathered_materials:
+		m.set_shader_parameter("wetness", clampf(w, 0.0, 1.0))
+
+
 static func armor(set_name: String, tint: Color, rough_bias: float = 0.0) -> StandardMaterial3D:
 	return textured(set_name, tint, 2.5, 0.92, false, rough_bias)
 

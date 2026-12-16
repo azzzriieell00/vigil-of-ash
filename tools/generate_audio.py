@@ -355,7 +355,95 @@ def boss_music(phase):
     return buf[:int(d * MSR)]
 
 
+def wood_break():
+    d = 1.0
+    n = int(d * SR)
+    crack = hp(noise(d), 800) * env_ad(n, 0.0005, 0.03) * 1.5
+    body = bp(noise(d), 150, 900) * env_ad(n, 0.002, 0.12)
+    out = crack + body
+    for k in range(6):  # splinters and bits landing
+        s = int(rng.uniform(0.1, 0.8) * SR)
+        ln = int(0.05 * SR)
+        out[s:s + ln] += bp(rng.standard_normal(ln), 1500, 5000) * env_ad(ln, 0.0005, 0.01) * rng.uniform(0.3, 0.7)
+    return out
+
+
+def footstep_surface(i, kind):
+    d = 0.25
+    n = int(d * SR)
+    if kind == "earth":
+        body = lp(noise(d), 350 + 40 * i) * env_ad(n, 0.004, 0.04)
+        grit = bp(noise(d), 1200, 4000) * env_ad(n, 0.003, 0.03) * 0.5
+        return body + grit
+    # wood: hollow knock with resonance
+    knock = partials(d, 180 + 25 * i, [1, 2.4, 3.9], [1, 0.5, 0.25], [0.05, 0.03, 0.02])
+    return knock + lp(noise(d), 900) * env_ad(n, 0.002, 0.02) * 0.6
+
+
+def rain_loop(d=20.0):
+    x = noise(d + 2)
+    hiss = bp(x, 2000, 9000) * 0.5 + lp(x, 600) * 0.35
+    drops = np.zeros(len(x))
+    for _ in range(int(d * 90)):
+        s = rng.integers(0, len(x) - 400)
+        drops[s:s + 300] += hp(rng.standard_normal(300), 2500) * env_ad(300, 0.0002, 0.002) * rng.uniform(0.1, 0.5)
+    return loopify(hiss + drops, 2.0)
+
+
+def thunder():
+    d = 6.0
+    n = int(d * SR)
+    t = t_axis(d)
+    crack = hp(noise(d), 1500) * env_ad(n, 0.002, 0.08)
+    rumble = lp(noise(d), 90) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.8 * t)) * env_ad(n, 0.3, 1.8) * 3.0
+    roll = bp(noise(d), 60, 300) * env_ad(n, 0.1, 1.2)
+    return crack * 0.7 + rumble + roll
+
+
+def wall_clang():
+    return metal_hit(900, 0.6, 1.2) * 0.7 + bp(noise(0.6), 300, 2500) * env_ad(int(0.6 * SR), 0.001, 0.05)
+
+
+def hound_vocal(kind):
+    if kind == "growl":
+        d = 1.4
+        t = t_axis(d)
+        f = 75 + 8 * np.sin(2 * np.pi * 3 * t)
+        src = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t))
+        return (bp(src, 100, 700) + 0.4 * bp(noise(d), 300, 1500)) * env_ad(len(t), 0.15, 0.8)
+    if kind == "snarl":
+        d = 0.6
+        t = t_axis(d)
+        f = 220 - 80 * t / d
+        src = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) + 0.8 * noise(d)
+        return (bp(src, 400, 2200) + bp(src, 2400, 4200) * 0.4) * env_ad(len(t), 0.01, 0.2)
+    if kind == "howl":
+        d = 2.8
+        t = t_axis(d)
+        f = 300 + 160 * np.sin(np.pi * t / d) + 6 * np.sin(2 * np.pi * 5 * t)
+        src = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR)
+        return (bp(src, 400, 1100) + 0.5 * bp(src, 1200, 2600)) * np.clip(t / 0.4, 0, 1) * np.clip((d - t) / 0.8, 0, 1)
+    # bite: jaw snap
+    d = 0.3
+    n = int(d * SR)
+    return hp(noise(d), 1000) * env_ad(n, 0.0005, 0.015) * 1.5 + lp(noise(d), 300) * env_ad(n, 0.002, 0.05)
+
+
 if __name__ == "__main__":
+    write("sfx/wood_break.wav", wood_break())
+    write("sfx/wall_clang.wav", wall_clang())
+    write("sfx/thunder.wav", thunder())
+    for i in range(3):
+        write(f"sfx/footstep_earth_{i}.wav", footstep_surface(i, "earth"))
+        write(f"sfx/footstep_wood_{i}.wav", footstep_surface(i, "wood"))
+    for k in ["growl", "snarl", "howl", "bite"]:
+        write(f"sfx/hound_{k}.wav", hound_vocal(k))
+    write("ambience/rain_loop.wav", rain_loop())
+
+
+if __name__ == "__main__":  # original set (unchanged seeds/order below keep outputs stable)
+    rng = np.random.default_rng(1337)
+
     for i, (a, b) in enumerate([(500, 2400), (700, 3000), (420, 2000)]):
         write(f"sfx/swing_light_{i}.wav", swing(0.32, a, b, 1.0))
     write("sfx/swing_heavy.wav", swing(0.6, 220, 1400, 1.0))

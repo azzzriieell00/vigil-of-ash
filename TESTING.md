@@ -8,7 +8,7 @@ godot --headless --path . res://tests/test_runner.tscn -- --filter=combat --verb
 xvfb-run godot --path . --resolution 1280x720 res://tools/screenshot_tour.tscn -- /tmp/shots high
 ```
 
-## Latest results (2026-12-17, Godot 4.4.1, Linux, 2 vCPU, no GPU)
+## Latest results (2026-12-17, v0.3.0, Godot 4.4.1, Linux, 2 vCPU, no GPU)
 
 | Suite | Tests | Result |
 |---|---|---|
@@ -20,9 +20,12 @@ xvfb-run godot --path . --resolution 1280x720 res://tools/screenshot_tour.tscn -
 | Integration: boot + nav connectivity, movement/momentum, **full critical-path walk**, shortcut walk, jump/fall damage | 5 | pass |
 | Integration: blade hits with exact damage, combos/charged, enemy hit vs roll i-frames, guard, parry→riposte, backstab, flask, kill rewards, lock-on, greatsword moveset | 10 | pass |
 | Integration: AI sight/engage, walls block sight, hearing, AI lands hits, attack tokens, boss phases + phase-2 moveset, boss rewards, intro cinematic + reset on death, death/respawn/remnant, lantern rest + level up, pickup + equip, save/continue in world | 12 | pass |
-| **Total** | **56** (702 assertions) | **56 pass, 0 fail**; zero runtime script errors in the log |
+| Integration (v0.3): protagonist armour/appearance swaps, helmet toggle persistence, cloak secondary motion, charging glow + light | 5 | pass |
+| Integration (v0.3): weathered tagged materials, crate debris + cleanup, illusory wall → walk into reliquary, blade recoil off walls, surface footsteps, equip-load rolls, rain/wetness/lightning/photosensitivity | 7 | pass |
+| Integration (v0.3): hound rig + moveset hits, back weak point, ambush wake + hunt, noise wakes pack, bestiary tiers + save | 5 | pass |
+| **Total** | **73** (776 assertions) | **73 pass, 0 fail**; zero runtime script errors in the log |
 
-**Performance (CPU, headless):** 0.83 ms per simulated frame over 2,400 frames with all enemies,
+**Performance (CPU, headless):** 1.25 ms per simulated frame (v0.3; was 0.83 ms in v0.2) over 2,400 frames with all enemies,
 AI, AnimationTrees, physics and navigation running (budget 8 ms). Level build + startup ≈ 1.1 s.
 **GPU/rendering performance is not measured**: only a software rasterizer (llvmpipe) was available.
 

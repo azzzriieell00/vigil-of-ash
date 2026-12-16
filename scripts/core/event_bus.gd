@@ -38,6 +38,7 @@ signal game_saved
 ## Release static caches (materials, data, VFX, theme) on shutdown so nothing leaks at exit.
 func _exit_tree() -> void:
 	MaterialLib._cache.clear()
+	MaterialLib.weathered_materials.clear()
 	DataRegistry.clear_cache()
 	VFX._mats.clear()
 	UITheme._theme = null

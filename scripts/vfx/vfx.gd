@@ -273,3 +273,62 @@ static func death_ash(parent: Node, at: Vector3, scale := 1.0) -> void:
 	pm.color_ramp = _ramp(Color(1, 0.6, 0.25, 1), Color(0.2, 0.18, 0.16, 0))
 	var p := make_particles(int(90 * scale), 2.5, _billboard(Color(1, 0.55, 0.25), 3.0), 0.05 * scale, pm)
 	_spawn_one_shot(parent, p, at + Vector3.UP * 0.9 * scale)
+
+
+## Embers drawn in toward the blade while a charged attack builds.
+static func charge_gather(parent: Node3D) -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE
+	pm.emission_sphere_radius = 0.9
+	pm.radial_accel_min = -6.0
+	pm.radial_accel_max = -4.0
+	pm.gravity = Vector3.ZERO
+	pm.initial_velocity_min = 0.0
+	pm.initial_velocity_max = 0.2
+	pm.color_ramp = _ramp(Color(1, 0.65, 0.3, 0.0), Color(1, 0.5, 0.15, 1.0))
+	var p := make_particles(40, 0.55, _billboard(Color(1, 0.55, 0.2), 5.0), 0.035, pm, false)
+	p.name = "ChargeGather"
+	p.emitting = false
+	parent.add_child(p)
+	return p
+
+
+## Material-aware impact: what a blade or body striking a surface throws off.
+static func impact(parent: Node, at: Vector3, normal: Vector3, surface: StringName) -> void:
+	match surface:
+		&"wood":
+			_debris(parent, at, normal, Color(0.42, 0.3, 0.18), 14, 0.04, 3.0)
+			AudioManager.play_3d(&"wood_break", at, -10.0, 0.25)
+		&"metal":
+			sparks(parent, at, normal, 1.2)
+			AudioManager.play_3d(&"wall_clang", at, -2.0)
+		&"earth":
+			dust(parent, at, 0.5)
+			_debris(parent, at, normal, Color(0.3, 0.27, 0.24), 10, 0.03, 2.5)
+		_:
+			sparks(parent, at, normal, 0.6)
+			dust(parent, at, 0.4)
+			_debris(parent, at, normal, Color(0.55, 0.53, 0.5), 12, 0.035, 3.5)
+			AudioManager.play_3d(&"wall_clang", at, -4.0)
+
+
+static func _debris(parent: Node, at: Vector3, normal: Vector3, color: Color, amount: int, size: float, speed: float) -> void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = normal if normal.length() > 0.1 else Vector3.UP
+	pm.spread = 50.0
+	pm.initial_velocity_min = speed * 0.4
+	pm.initial_velocity_max = speed
+	pm.gravity = Vector3(0, -12, 0)
+	pm.angular_velocity_min = -400.0
+	pm.angular_velocity_max = 400.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.9
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var p := make_particles(amount, 0.8, m, size, pm)
+	p.draw_pass_1 = BoxMesh.new()
+	(p.draw_pass_1 as BoxMesh).size = Vector3.ONE * size
+	(p.draw_pass_1 as BoxMesh).material = m
+	_spawn_one_shot(parent, p, at)

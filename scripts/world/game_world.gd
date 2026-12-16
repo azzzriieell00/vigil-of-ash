@@ -16,6 +16,8 @@ var pause_menu: PauseMenu
 var lantern_menu: LanternMenu
 var inventory_menu: InventoryMenu
 var nav_ready := false
+var weather: WeatherController
+var _envd: Dictionary
 var _zone: StringName = &""
 var _zone_timer := 0.0
 var _hitstop_until := 0
@@ -30,6 +32,7 @@ func _ready() -> void:
 	GameState.session_active = true
 	AICoordinator.clear()
 	var envd := EnvironmentBuilder.build(self)
+	_envd = envd
 	Settings.register_world(envd["environment"], envd["sun"])
 	nav_region = NavigationRegion3D.new()
 	nav_region.name = "Navigation"
@@ -55,6 +58,10 @@ func _ready() -> void:
 	_spawn_remnant()
 	_build_reverb_zone()
 	_build_ui()
+	weather = WeatherController.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.setup(_envd["environment"], _envd["sun"], camera_rig)
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.hit_stop.connect(_on_hit_stop)
 	EventBus.item_acquired.connect(_on_item_acquired)
@@ -89,6 +96,12 @@ func _spawn_gates_pickups_inscriptions() -> void:
 		pick.setup(p["id"], p["item"], p["count"])
 		add_child(pick)
 		pick.global_position = p["pos"]
+	for b: Dictionary in level_info["breakables"]:
+		var br := Breakable.new()
+		br.setup(b["kind"], b["size"], b["id"], b.get("embers", 0))
+		add_child(br)
+		br.global_position = b["pos"]
+		br.rotation_degrees.y = b["yaw"]
 	for i: Dictionary in level_info["inscriptions"]:
 		var ins := Inscription.new()
 		ins.setup(i["title"], i["text"])
@@ -238,6 +251,8 @@ func _update_zone() -> void:
 				_zone = z["name"]
 				AudioManager.stop_all_ambience(2.0)
 				AudioManager.set_ambience(z["ambience"], -6.0, 2.5)
+				if weather:
+					weather.set_outdoors(z.get("outdoors", false))
 			return
 
 
@@ -281,6 +296,7 @@ func _on_lantern_menu_closed() -> void:
 func _on_equipment_changed() -> void:
 	player.equip_weapon(GameState.equipped_weapon)
 	player.apply_stats(false)
+	player.refresh_appearance()
 
 
 # ------------------------------------------------------------------ death

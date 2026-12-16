@@ -33,6 +33,7 @@ var values := {
 	"camera_shake": true,
 	"subtitles": true,
 	"show_fps": false,
+	"flash_effects": true,
 }
 
 var _env: Environment

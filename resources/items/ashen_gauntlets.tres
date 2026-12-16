@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_adqmx"]
+
+[resource]
+script = ExtResource("1_adqmx")
+id = &"ashen_gauntlets"
+display_name = "Gauntlets of the Ashen Vigil"
+description = "Gold-banded gauntlets. The knuckles are worn smooth."
+category = 1
+rarity = 3
+max_stack = 1
+icon_color = Color(0.85, 0.65, 0.35, 1)
+armor_slot = 3
+defense_physical = 5.0
+absorb_physical = 0.04
+absorb_fire = 0.03
+poise = 3.0
+visual = &""
+weight = 3.5
+heal_amount = 0.0
+embers_value = 0

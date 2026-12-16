@@ -35,6 +35,7 @@ func allows_backstab() -> bool:
 
 func start_encounter() -> void:
 	add_to_group(&"lockable")
+	GameState.record_sighting(data.id)
 	(ai as BossAI).active = true
 	EventBus.boss_encounter_started.emit(self, data.display_name)
 	EventBus.boss_health_changed.emit(health.current, health.max_health)
@@ -127,6 +128,7 @@ func _on_died() -> void:
 	if boss_data.reward_item != &"":
 		GameState.inventory.add(boss_data.reward_item, 1)
 	GameState.set_flag(boss_data.defeated_flag)
+	GameState.record_kill(data.id)
 	EventBus.enemy_killed.emit(self, data.embers_reward)
 	died.emit(self)
 	defeated.emit()

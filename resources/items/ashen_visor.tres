@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_dk0vc"]
+
+[resource]
+script = ExtResource("1_dk0vc")
+id = &"ashen_visor"
+display_name = "Visor of the Ashen Vigil"
+description = "Blackened steel drawn to a point over the face. The eye-slits hold no eyes, only embers.
+
+The last keepers sealed their oaths into their armour with gold and fire. The words are still burning."
+category = 1
+rarity = 3
+max_stack = 1
+icon_color = Color(0.85, 0.65, 0.35, 1)
+armor_slot = 1
+defense_physical = 8.0
+absorb_physical = 0.06
+absorb_fire = 0.05
+poise = 5.0
+visual = &"helm_visor"
+weight = 4.5
+heal_amount = 0.0
+embers_value = 0

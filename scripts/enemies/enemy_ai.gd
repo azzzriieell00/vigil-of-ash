@@ -8,7 +8,7 @@ extends Node
 ## Noise -> INVESTIGATE;  lost sight -> SEARCH -> RETURN (heal + reset at post);
 ## leash distance exceeded -> RETURN.
 
-enum S { IDLE, PATROL, INVESTIGATE, ALERT, CHASE, ENGAGE, RECOVER, RETREAT, SEARCH, RETURN }
+enum S { IDLE, PATROL, INVESTIGATE, ALERT, CHASE, ENGAGE, RECOVER, RETREAT, SEARCH, RETURN, DORMANT }
 
 var enemy: Enemy
 var state: S = S.IDLE
@@ -36,10 +36,12 @@ func setup(e: Enemy) -> void:
 	enemy = e
 	_rng.seed = hash(String(e.spawn_id) + str(e.home.origin))
 	EventBus.noise_emitted.connect(_on_noise)
+	if e.data.ambush:
+		state = S.DORMANT
 
 
 func reset() -> void:
-	_go(S.IDLE)
+	_go(S.DORMANT if enemy.data.ambush else S.IDLE)
 	last_known = Vector3.INF
 	noise_point = Vector3.INF
 	_retreated = false
@@ -98,6 +100,10 @@ func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 		return
 	if state in [S.CHASE, S.ENGAGE, S.RECOVER, S.ALERT, S.RETREAT]:
 		return
+	if state == S.DORMANT:
+		if enemy.global_position.distance_to(pos) <= minf(radius, enemy.data.ambush_wake_range):
+			_go(S.ALERT)
+		return
 	if enemy.global_position.distance_to(pos) <= radius * enemy.data.hearing_mult:
 		noise_point = pos
 		_go(S.INVESTIGATE)
@@ -119,6 +125,7 @@ func think(delta: float) -> void:
 	if p and p.has_method("is_dead") and p.is_dead() and state in [S.CHASE, S.ENGAGE, S.RECOVER, S.ALERT]:
 		_go(S.RETURN)
 	match state:
+		S.DORMANT: _dormant(delta)
 		S.IDLE: _idle(delta)
 		S.PATROL: _patrol(delta)
 		S.INVESTIGATE: _investigate(delta)
@@ -136,6 +143,25 @@ func _detect_check() -> bool:
 		_go(S.ALERT)
 		return true
 	return false
+
+
+## Lies curled among the graves; no vision cone. Wakes when the player comes close (with line
+## of sight), makes noise nearby, or strikes it.
+func _dormant(_delta: float) -> void:
+	enemy.desire_move(Vector3.ZERO, 0)
+	if enemy.rig.current_state() != &"dormant" and enemy.rig.states.has(&"dormant"):
+		enemy.rig.play(&"dormant")
+	var p := _player()
+	if p and _sees_raw() and player_dist() <= enemy.data.ambush_wake_range:
+		_go(S.ALERT)
+
+
+func _sees_raw() -> bool:
+	var p := _player()
+	if p == null or (p.has_method("is_dead") and p.is_dead()):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.8, p.global_position + Vector3.UP * 1.2, Layers.WORLD)
+	return enemy.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _idle(_delta: float) -> void:
@@ -177,8 +203,13 @@ func _alert(delta: float) -> void:
 	enemy.desire_move(Vector3.ZERO, 0)
 	enemy.face_point(target_position(), delta, 10.0)
 	if state_time == delta or state_time < delta * 1.5:
-		AudioManager.play_3d(&"enemy_grunt", enemy.global_position + Vector3.UP * 1.6, 0.0)
+		AudioManager.play_3d(enemy.data.vocal_alert, enemy.global_position + Vector3.UP * 1.2, 0.0)
 		EventBus.noise_emitted.emit(enemy.global_position, 10.0, enemy)  # rally nearby allies
+		GameState.record_sighting(enemy.data.id)
+		if enemy.rig.states.has(&"howl") and enemy.data.ambush:
+			enemy.rig.play(&"howl", true)
+	if state_time > 0.45 and enemy.rig.current_state() == &"howl" and state_time < 1.2:
+		return
 	if state_time > 0.45:
 		_go(S.CHASE)
 
@@ -188,6 +219,8 @@ func _leashed() -> bool:
 
 
 func _chase(delta: float) -> void:
+	if enemy.rig.current_state() in [&"dormant", &"howl"]:
+		enemy.rig.play(&"loco")
 	if _leashed():
 		_go(S.RETURN)
 		return
@@ -297,7 +330,7 @@ func on_attack_finished(_a: AttackData) -> void:
 
 
 func on_damaged(_info: DamageInfo) -> void:
-	if state in [S.IDLE, S.PATROL, S.INVESTIGATE, S.SEARCH, S.RETURN]:
+	if state in [S.IDLE, S.PATROL, S.INVESTIGATE, S.SEARCH, S.RETURN, S.DORMANT]:
 		last_known = target_position()
 		_go(S.ALERT)
 
@@ -340,4 +373,4 @@ func _return(delta: float) -> void:
 		enemy.health.heal(enemy.data.max_health)
 		enemy.model.rotation.y = enemy.home.basis.get_euler().y
 		_retreated = false
-		_go(S.IDLE)
+		_go(S.DORMANT if enemy.data.ambush else S.IDLE)

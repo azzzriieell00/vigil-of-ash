@@ -28,6 +28,7 @@ func test_equipment() -> void:
 	assert_true(GameState.equip_weapon(&"penitent_dagger"))
 	assert_eq(GameState.weapon().id, &"penitent_dagger")
 	GameState.inventory.add(&"vigil_cuirass")
+	GameState.unequip_armor(ItemData.ArmorSlot.CHEST)  # new games start armoured; measure from bare chest
 	var before := GameState.armor_totals()
 	assert_true(GameState.equip_armor(&"vigil_cuirass"))
 	var after := GameState.armor_totals()

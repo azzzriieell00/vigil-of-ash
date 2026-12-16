@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_3uyo4"]
+
+[resource]
+script = ExtResource("1_3uyo4")
+id = &"wardens_psalter"
+display_name = "The Warden's Psalter"
+description = "A hymnal with every verse struck through but one, written in the Warden's hand:
+
+\"Ring, and the deep remembers us. Be silent, and the dead forget to lie down. There is no third bell.\"
+
+Sealed behind a wall that was never there."
+category = 5
+rarity = 2
+max_stack = 1
+icon_color = Color(0.7, 0.6, 0.45, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+visual = &""
+weight = 0.0
+heal_amount = 0.0
+embers_value = 0

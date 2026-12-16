@@ -23,6 +23,14 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | BUG-015 | Boss | Calvaine spawned facing away from the entrance | Code review | Spawn yaw 180° |
 | BUG-016 | Visual | Cobblestones read ~0.6 m wide, bricks oversized | Screenshot tour | Texture scale pass |
 
+| BUG-017 | Visual | Whole protagonist armour glowed orange: StandardMaterial3D's emission operator defaults to *Add*, so the rune mask was added to a flat colour | Pose render | `EMISSION_OP_MULTIPLY` |
+| BUG-018 | Visual | Cloak read as three flat boards | Pose render | Curved cloth bands wrapping the shoulders |
+| BUG-019 | Physics | Wall recoil never triggered: a scripted edit targeted `if` but the code said `elif`, so the hook was silently not inserted | Integration test `test_blade_recoils_off_walls` | Inserted correctly; edits now assert their anchor exists |
+| BUG-020 | Physics | Blade ray started inside the wall when the keeper stood against it, and rays from inside colliders report nothing | Same test | Cast from the chest, `hit_from_inside = true` |
+| BUG-021 | Combat | Weaknesses impossible: absorption was clamped at 0, so negative absorption (fire weakness) did nothing | Code review while adding the hound | Clamp to −1…0.95 |
+| BUG-022 | Build | Level material fields typed `StandardMaterial3D` rejected the new weathered ShaderMaterials (whole level failed to compile) | Smoke run | Typed as `Material` |
+| BUG-023 | Tests | Two outdated test assumptions (unarmoured start; linear weak-point damage) | Full suite | Tests now compute expectations from the real data and formula |
+
 ## Known issues (open)
 
 | ID | Severity | Issue |
@@ -34,4 +42,8 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-005 | Low | Cape can clip through legs during rolls |
 | KI-006 | Info | Rendering performance on real GPUs is unmeasured (only software rendering available while building) |
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
+| KI-009 | Medium | Protagonist and hound are still primitive-built: no sculpted anatomy, skin, hair, facial rig or muscle deformation; with the helm off there is no face (cowl over shadow) |
+| KI-010 | Low | Hound uses one hitbox at the jaw for all attacks (claw swipes lead with the head) |
+| KI-011 | Low | Breakables and the illusory wall are not part of the baked navmesh (enemies may path into crates) |
+| KI-012 | Low | No ladders, climbing, crouch or swimming yet (brief 28 D) |
 | KI-008 | Info | Exit-time leak reports in headless runs: inspected with `--verbose`, they are audio playbacks held by the dummy audio driver and pending timers at quit (static caches are now cleared on exit) |

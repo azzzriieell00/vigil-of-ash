@@ -176,6 +176,11 @@ func _enemies() -> bool:
 	e.attack_power = 78.0
 	e.attacks = _thrall_attacks()
 	e.weapon = load("res://resources/weapons/thrall_blade.tres")
+	e.bestiary_appearance = "A corpse of Oremund in rusted mail and a rotting hood. Two embers burn where its eyes were."
+	e.bestiary_habitat = "Everywhere the Vesper's toll no longer reaches: courtyards, naves, corridors."
+	e.bestiary_behaviour = "Patrols as it did in life. Sees in a narrow cone, hears armour and running feet, shouts to rouse its kin. Takes turns attacking; may raise its guard or step back when you wind up."
+	e.bestiary_weakness = "Slow, readable swings. Parry the slash; strike its back while it searches."
+	e.bestiary_lore = "Thralls are not wicked. They are tired, and the bell that let them rest has stopped."
 	var ok := _save(e, "res://resources/enemies/hollow_thrall.tres")
 
 	var v := e.duplicate(true) as EnemyData
@@ -192,7 +197,62 @@ func _enemies() -> bool:
 	v.attack_power = 92.0
 	v.run_speed = 4.6
 	v.attacks = _thrall_attacks()
+	v.bestiary_appearance = "A broad thrall in heavier plate, still wearing a sergeant's sash."
+	v.bestiary_habitat = "The Nave of the Stilled Bell, walking the aisle it once guarded."
+	v.bestiary_behaviour = "Relentless and quick to guard. Presses the attack and rarely retreats."
+	v.bestiary_weakness = "Guard breaks under heavy blows; ripostes end it quickly."
+	v.bestiary_lore = "Some old orders outlive the mind that obeyed them."
 	ok = _save(v, "res://resources/enemies/thrall_vanguard.tres") and ok
+
+	var jaws := WeaponData.new()
+	jaws.id = &"hound_jaws"
+	jaws.display_name = "Tallow Jaws"
+	jaws.mesh_style = &""
+	jaws.blade_length = 0.55
+	jaws.hitbox_radius = 0.28
+	ok = _save(jaws, "res://resources/weapons/hound_jaws.tres") and ok
+	var h := EnemyData.new()
+	h.id = &"tallow_hound"
+	h.display_name = "Tallow Hound"
+	h.rig_style = &"hound"
+	h.body_shape = &"quadruped"
+	h.max_health = 240.0
+	h.max_poise = 22.0
+	h.max_posture = 90.0
+	h.defense_physical = 35.0
+	h.absorb_physical = 0.0
+	h.absorb_fire = -0.35
+	h.embers_reward = 140
+	h.walk_speed = 1.8
+	h.run_speed = 6.2
+	h.turn_speed = 9.0
+	h.sight_range = 14.0
+	h.sight_half_angle = 70.0
+	h.hearing_mult = 1.4
+	h.aggression = 0.8
+	h.block_chance = 0.0
+	h.dodge_chance = 0.35
+	h.retreat_health_ratio = 0.2
+	h.preferred_range = 3.2
+	h.attack_power = 55.0
+	h.ambush = true
+	h.weak_point_back = 1.5
+	h.vocal_alert = &"hound_howl"
+	h.vocal_attack = &"hound_snarl"
+	h.vocal_death = &"hound_growl"
+	h.weapon = jaws
+	h.attacks = [
+		atk("hd_snap", [&"bite_wind", &"bite", &"bite_follow"], 0.45, 0.14, 0.55, {"damage_mult": 0.85, "poise_damage": 15, "lunge_speed": 3.0, "tracking": 7.0, "range_max": 2.0, "ai_weight": 3.0, "swing_sound": &"hound_bite"}),
+		atk("hd_lunge", [&"crouch", &"bite", &"bite_follow"], 0.6, 0.2, 0.8, {"damage_mult": 1.0, "poise_damage": 25, "lunge_speed": 8.0, "tracking": 4.0, "range_min": 2.5, "range_max": 6.5, "ai_weight": 2.5, "swing_sound": &"hound_bite"}),
+		atk("hd_claw", [&"rear", &"claw", &"bite_follow"], 0.7, 0.18, 0.75, {"damage_mult": 1.15, "poise_damage": 30, "lunge_speed": 2.0, "tracking": 5.0, "range_max": 2.4, "ai_weight": 2.0, "knockback": 4.0, "swing_sound": &"swing_light"}),
+		atk("hd_pounce", [&"crouch", &"air", &"claw"], 0.95, 0.3, 1.0, {"damage_mult": 1.3, "poise_damage": 45, "lunge_speed": 9.0, "tracking": 3.0, "range_min": 4.0, "range_max": 9.0, "ai_weight": 1.5, "knockback": 5.0, "swing_sound": &"hound_snarl"}),
+	]
+	h.bestiary_appearance = "A gaunt, eyeless hound of grave-wax slumped over charred bone. Candle wicks still burn along its spine."
+	h.bestiary_habitat = "Graveyards. It lies curled among the headstones like a heap of melted candles."
+	h.bestiary_behaviour = "Lies dormant until something comes close or makes noise, then howls to wake the pack. Circles, darts in to bite, leaps from far away, and springs back out of reach."
+	h.bestiary_weakness = "Its burning wick-spine: blows to the back cut deep. Wax does not love fire. Staggers easily."
+	h.bestiary_lore = "Mourners left candles on the graves of the Vigil. When the dead rose, the wax followed them -- warm, shapeless and hungry for the heat of the living."
+	ok = _save(h, "res://resources/enemies/tallow_hound.tres") and ok
 	return ok
 
 
@@ -238,6 +298,11 @@ func _boss() -> bool:
 	b.intro_line = "Another lantern come to gutter in my belfry. Kneel. The bell will not ring for you."
 	b.phase2_line = "You would wake it? Then burn, as the city burned when it last tolled!"
 	b.death_line = "...so quiet. Was it always... this quiet..."
+	b.bestiary_appearance = "A towering warden in blackened bronze and crimson, a small bell worn as a helm, the torn clapper of the great bell in her hands."
+	b.bestiary_habitat = "The Belfry atop the cathedral of Oremund, beside the fallen Vesper."
+	b.bestiary_behaviour = "Wide sweeps and crushing slams that crack the stone into shockwaves. Wounded, she roars, sets the clapper alight, leaps across the belfry and drives waves of fire along the floor."
+	b.bestiary_weakness = "Shockwaves are low: jump them or roll through. Her charge commits her; her slams leave long openings."
+	b.bestiary_lore = "She silenced the Vesper so that the deep would stop answering. Every walking corpse in Oremund is the price she chose to pay."
 	return _save(b, "res://resources/bosses/calvaine.tres")
 
 
@@ -261,11 +326,16 @@ func _items() -> bool:
 		item("ashen_vial", "Ashen Vial", ItemData.Category.UPGRADE, "Ash from the first lantern, sealed in glass. Rest at a lantern to add one charge to the Ember Flask.", {"max_stack": 5, "rarity": 2, "icon_color": Color(0.85, 0.8, 0.7)}),
 		item("keepers_remnant", "Keeper's Remnant", ItemData.Category.CONSUMABLE, "The banked embers of a fallen keeper. Crush it to claim 450 embers.", {"max_stack": 10, "embers_value": 450, "icon_color": Color(0.95, 0.65, 0.3)}),
 		item("rusted_key", "Rusted Chapel Key", ItemData.Category.KEY, "Opens a side door in the Nave of the Stilled Bell.", {"icon_color": Color(0.6, 0.45, 0.3)}),
+		item("wardens_psalter", "The Warden's Psalter", ItemData.Category.LORE, "A hymnal with every verse struck through but one, written in the Warden's hand:\n\n\"Ring, and the deep remembers us. Be silent, and the dead forget to lie down. There is no third bell.\"\n\nSealed behind a wall that was never there.", {"rarity": 2, "icon_color": Color(0.7, 0.6, 0.45)}),
 		item("stilled_clapper", "Clapper of the Stilled Bell", ItemData.Category.LORE, "The tongue of the great bell of Oremund, torn out by its own warden.\n\nWhile the bell rang, the dead of the city slept. Calvaine silenced it to spare the living its terrible voice -- and the dead have walked ever since.", {"rarity": 3, "icon_color": Color(0.9, 0.6, 0.3)}),
-		item("vigil_helm", "Vigil Greathelm", ItemData.Category.ARMOR, "Lantern-keeper's helm. The slit is narrow; keepers were taught to listen.", {"armor_slot": ItemData.ArmorSlot.HEAD, "defense_physical": 6, "absorb_physical": 0.05, "absorb_fire": 0.03, "poise": 4, "icon_color": Color(0.7, 0.7, 0.75)}),
-		item("vigil_cuirass", "Vigil Cuirass", ItemData.Category.ARMOR, "Plate over mail, chased with a single ember sigil.", {"armor_slot": ItemData.ArmorSlot.CHEST, "defense_physical": 14, "absorb_physical": 0.12, "absorb_fire": 0.08, "poise": 12, "icon_color": Color(0.7, 0.7, 0.75)}),
-		item("vigil_gauntlets", "Vigil Gauntlets", ItemData.Category.ARMOR, "Articulated steel gauntlets.", {"armor_slot": ItemData.ArmorSlot.HANDS, "defense_physical": 4, "absorb_physical": 0.03, "absorb_fire": 0.02, "poise": 3, "icon_color": Color(0.7, 0.7, 0.75)}),
-		item("vigil_greaves", "Vigil Greaves", ItemData.Category.ARMOR, "Greaves and sabatons. Heavy on stairs, worse in mud.", {"armor_slot": ItemData.ArmorSlot.LEGS, "defense_physical": 8, "absorb_physical": 0.07, "absorb_fire": 0.05, "poise": 7, "icon_color": Color(0.7, 0.7, 0.75)}),
+		item("ashen_visor", "Visor of the Ashen Vigil", ItemData.Category.ARMOR, "Blackened steel drawn to a point over the face. The eye-slits hold no eyes, only embers.\n\nThe last keepers sealed their oaths into their armour with gold and fire. The words are still burning.", {"weight": 4.5, "armor_slot": ItemData.ArmorSlot.HEAD, "visual": &"helm_visor", "rarity": 3, "defense_physical": 8, "absorb_physical": 0.06, "absorb_fire": 0.05, "poise": 5, "icon_color": Color(0.85, 0.65, 0.35)}),
+		item("ashen_plate", "Plate of the Ashen Vigil", ItemData.Category.ARMOR, "Layered blackened plate inlaid with gold filigree and a band of oath-runes. Heavy, and heavier with every name it carries.", {"weight": 11.0, "armor_slot": ItemData.ArmorSlot.CHEST, "visual": &"set_ashen", "rarity": 3, "defense_physical": 16, "absorb_physical": 0.13, "absorb_fire": 0.1, "poise": 14, "icon_color": Color(0.85, 0.65, 0.35)}),
+		item("ashen_gauntlets", "Gauntlets of the Ashen Vigil", ItemData.Category.ARMOR, "Gold-banded gauntlets. The knuckles are worn smooth.", {"weight": 3.5, "armor_slot": ItemData.ArmorSlot.HANDS, "rarity": 3, "defense_physical": 5, "absorb_physical": 0.04, "absorb_fire": 0.03, "poise": 3, "icon_color": Color(0.85, 0.65, 0.35)}),
+		item("ashen_greaves", "Greaves of the Ashen Vigil", ItemData.Category.ARMOR, "Spurred knee-guards and pointed sabatons.", {"weight": 6.5, "armor_slot": ItemData.ArmorSlot.LEGS, "rarity": 3, "defense_physical": 9, "absorb_physical": 0.07, "absorb_fire": 0.05, "poise": 8, "icon_color": Color(0.85, 0.65, 0.35)}),
+		item("vigil_helm", "Vigil Greathelm", ItemData.Category.ARMOR, "Lantern-keeper's helm. The slit is narrow; keepers were taught to listen.", {"weight": 3.5, "visual": &"helm_greathelm", "armor_slot": ItemData.ArmorSlot.HEAD, "defense_physical": 6, "absorb_physical": 0.05, "absorb_fire": 0.03, "poise": 4, "icon_color": Color(0.7, 0.7, 0.75)}),
+		item("vigil_cuirass", "Vigil Cuirass", ItemData.Category.ARMOR, "Plate over mail, chased with a single ember sigil.", {"weight": 9.0, "visual": &"set_vigil", "armor_slot": ItemData.ArmorSlot.CHEST, "defense_physical": 14, "absorb_physical": 0.12, "absorb_fire": 0.08, "poise": 12, "icon_color": Color(0.7, 0.7, 0.75)}),
+		item("vigil_gauntlets", "Vigil Gauntlets", ItemData.Category.ARMOR, "Articulated steel gauntlets.", {"weight": 2.5, "armor_slot": ItemData.ArmorSlot.HANDS, "defense_physical": 4, "absorb_physical": 0.03, "absorb_fire": 0.02, "poise": 3, "icon_color": Color(0.7, 0.7, 0.75)}),
+		item("vigil_greaves", "Vigil Greaves", ItemData.Category.ARMOR, "Greaves and sabatons. Heavy on stairs, worse in mud.", {"weight": 5.0, "armor_slot": ItemData.ArmorSlot.LEGS, "defense_physical": 8, "absorb_physical": 0.07, "absorb_fire": 0.05, "poise": 7, "icon_color": Color(0.7, 0.7, 0.75)}),
 		item("ring_of_the_wick", "Ring of the Long Wick", ItemData.Category.ARMOR, "A ring of braided wick. Its wearer's breath comes slow and even. Increases stamina recovery.", {"armor_slot": ItemData.ArmorSlot.RING, "rarity": 2, "icon_color": Color(0.95, 0.85, 0.55)}),
 	]
 	var ok := true

@@ -2,7 +2,10 @@ extends Node
 ## Single source of truth for persistent player/world progress.
 ## Everything here round-trips through to_dict()/from_dict() for saving.
 
-const STARTING_ITEMS := {&"longsword": 1, &"rusted_key": 0}
+const STARTING_ITEMS := {&"longsword": 1, &"ashen_visor": 1, &"ashen_plate": 1, &"ashen_gauntlets": 1, &"ashen_greaves": 1,
+	&"vigil_helm": 1, &"vigil_cuirass": 1}
+const STARTING_ARMOR := {ItemData.ArmorSlot.HEAD: &"ashen_visor", ItemData.ArmorSlot.CHEST: &"ashen_plate",
+	ItemData.ArmorSlot.HANDS: &"ashen_gauntlets", ItemData.ArmorSlot.LEGS: &"ashen_greaves"}
 
 var attributes: Dictionary = {}
 var embers: int = 0
@@ -22,6 +25,8 @@ var player_position: Vector3 = Vector3.INF
 var player_yaw: float = 0.0
 var playtime: float = 0.0
 var deaths: int = 0
+## Bestiary knowledge: enemy id -> {"seen": bool, "kills": int}. Entries reveal more with kills.
+var bestiary: Dictionary = {}
 var session_active := false
 
 
@@ -44,6 +49,8 @@ func new_game() -> void:
 	equipped_weapon = &"longsword"
 	weapon_upgrades = {}
 	equipped_armor = {}
+	for slot in STARTING_ARMOR:
+		equipped_armor[int(slot)] = STARTING_ARMOR[slot]
 	flask_max = 4
 	flask_charges = 4
 	flask_level = 0
@@ -56,6 +63,34 @@ func new_game() -> void:
 	player_yaw = 0.0
 	playtime = 0.0
 	deaths = 0
+	bestiary = {}
+
+
+func record_sighting(id: StringName) -> void:
+	var e: Dictionary = bestiary.get(id, {"seen": false, "kills": 0})
+	if not e["seen"]:
+		e["seen"] = true
+		bestiary[id] = e
+		var d := DataRegistry.enemy(id)
+		if d == null:
+			d = DataRegistry.boss(id)
+		if d:
+			EventBus.notification.emit("Bestiary: " + d.display_name, "New entry")
+
+
+func record_kill(id: StringName) -> void:
+	var e: Dictionary = bestiary.get(id, {"seen": true, "kills": 0})
+	e["seen"] = true
+	e["kills"] = int(e["kills"]) + 1
+	bestiary[id] = e
+
+
+## 0 unknown, 1 seen (appearance, habitat), 2 slain once (behaviour), 3 slain 3x (weakness, lore)
+func bestiary_tier(id: StringName) -> int:
+	if not bestiary.has(id):
+		return 0
+	var k := int(bestiary[id]["kills"])
+	return 3 if k >= 3 else (2 if k >= 1 else 1)
 
 
 # ---------------------------------------------------------------- derived stats
@@ -94,6 +129,33 @@ func armor_totals() -> Dictionary:
 			t["poise"] += item.poise
 	t["fire"] += float(attributes.get(&"devotion", 9)) * 1.5
 	return t
+
+
+## Equip load: weapon + worn armour against capacity from Endurance.
+func equip_load() -> float:
+	var total := 0.0
+	var w := weapon()
+	if w:
+		total += w.weight
+	for slot in equipped_armor:
+		var it := DataRegistry.item(equipped_armor[slot])
+		if it:
+			total += it.weight
+	return total
+
+
+func max_equip_load() -> float:
+	return 40.0 + float(attributes.get(&"endurance", 10)) * 1.5
+
+
+## light < 30%  <= medium < 70% <= heavy
+func load_tier() -> StringName:
+	var r := equip_load() / max_equip_load()
+	if r < 0.3:
+		return &"light"
+	if r < 0.7:
+		return &"medium"
+	return &"heavy"
 
 
 func flask_heal() -> float:
@@ -148,6 +210,23 @@ func equip_armor(id: StringName) -> bool:
 		return false
 	equipped_armor[int(item.armor_slot)] = id
 	return true
+
+
+func unequip_armor(slot: int) -> void:
+	equipped_armor.erase(slot)
+
+
+## Which appearance slots the character shows, derived from equipment.
+func appearance() -> Dictionary:
+	var body := &"set_ashen"
+	var chest := DataRegistry.item(equipped_armor.get(int(ItemData.ArmorSlot.CHEST), &""))
+	if chest and chest.visual != &"":
+		body = chest.visual
+	var head := &"hood"
+	var helm := DataRegistry.item(equipped_armor.get(int(ItemData.ArmorSlot.HEAD), &""))
+	if helm and helm.visual != &"" and not has_flag(&"helmet_hidden"):
+		head = helm.visual
+	return {"body": body, "head": head}
 
 
 func set_flag(flag: StringName, value: Variant = true) -> void:
@@ -219,6 +298,7 @@ func to_dict() -> Dictionary:
 		"player": {"position": [player_position.x, player_position.y, player_position.z] if player_position != Vector3.INF else [], "yaw": player_yaw},
 		"playtime": playtime,
 		"deaths": deaths,
+		"bestiary": _sn_keys_to_str(bestiary),
 	}
 
 
@@ -260,6 +340,12 @@ func from_dict(d: Dictionary) -> void:
 	player_yaw = float(d["player"].get("yaw", 0.0))
 	playtime = float(d.get("playtime", 0.0))
 	deaths = int(d.get("deaths", 0))
+	bestiary = {}
+	var b: Variant = d.get("bestiary", {})
+	if typeof(b) == TYPE_DICTIONARY:
+		for k in b:
+			if typeof(b[k]) == TYPE_DICTIONARY:
+				bestiary[StringName(k)] = {"seen": bool(b[k].get("seen", true)), "kills": maxi(int(b[k].get("kills", 0)), 0)}
 
 
 static func _sn_keys_to_str(src: Dictionary) -> Dictionary:

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_m2cgr"]
+
+[resource]
+script = ExtResource("1_m2cgr")
+id = &"ashen_plate"
+display_name = "Plate of the Ashen Vigil"
+description = "Layered blackened plate inlaid with gold filigree and a band of oath-runes. Heavy, and heavier with every name it carries."
+category = 1
+rarity = 3
+max_stack = 1
+icon_color = Color(0.85, 0.65, 0.35, 1)
+armor_slot = 2
+defense_physical = 16.0
+absorb_physical = 0.13
+absorb_fire = 0.1
+poise = 14.0
+visual = &"set_ashen"
+weight = 11.0
+heal_amount = 0.0
+embers_value = 0

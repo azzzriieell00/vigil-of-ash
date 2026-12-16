@@ -60,19 +60,23 @@ func _ready() -> void:
 	collision_mask = Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	floor_snap_length = 0.4
 	var s := data.model_scale
+	var quad := data.body_shape == &"quadruped"
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.38 * s if s < 1.5 else 0.38 * s * 0.75
 	cap.height = 1.8 * s
+	if quad:  # long horizontal body; the physics capsule stays upright and short for stable stepping
+		cap.radius = 0.42 * s
+		cap.height = 1.0 * s
 	col.shape = cap
-	col.position = Vector3(0, 0.9 * s, 0)
+	col.position = Vector3(0, cap.height * 0.5, 0)
 	add_child(col)
 	model = Node3D.new()
 	model.name = "Model"
 	add_child(model)
 	model.rotation.y = home.basis.get_euler().y
 	rotation = Vector3.ZERO
-	rig = KnightRig.new()
+	rig = CreatureRig.new() if quad else KnightRig.new()
 	model.add_child(rig)
 	rig.build(data.rig_style, data.weapon.mesh_style if data.weapon else &"")
 	rig.scale = Vector3.ONE * s
@@ -101,8 +105,15 @@ func _ready() -> void:
 	var hcap := CapsuleShape3D.new()
 	hcap.radius = 0.42 * s if s < 1.5 else 0.42 * s * 0.8
 	hcap.height = 1.8 * s
-	hurtbox.setup(self, Layers.Team.ENEMY, hcap, Vector3(0, 0.9 * s, 0))
-	add_child(hurtbox)
+	if quad:
+		hcap.radius = 0.4 * s
+		hcap.height = 2.2 * s
+		hurtbox.setup(self, Layers.Team.ENEMY, hcap, Vector3(0, 0.8 * s, -0.1))
+		(hurtbox.get_child(0) as CollisionShape3D).rotation_degrees.x = 90.0
+		model.add_child(hurtbox)  # horizontal body turns with the model
+	else:
+		hurtbox.setup(self, Layers.Team.ENEMY, hcap, Vector3(0, 0.9 * s, 0))
+		add_child(hurtbox)
 
 	hitbox = Hitbox.new()
 	hitbox.name = "WeaponHitbox"
@@ -263,7 +274,7 @@ func start_attack(a: AttackData) -> bool:
 	if a.spawn_effect == &"leap_shockwave":
 		_leap_from = global_position
 		_leap_to = _leap_from
-	AudioManager.play_3d(&"enemy_grunt", global_position + Vector3.UP * 1.5 * data.model_scale, -6.0)
+	AudioManager.play_3d(data.vocal_attack, global_position + Vector3.UP * 1.2 * data.model_scale, -6.0)
 	return true
 
 
@@ -440,7 +451,12 @@ func receive_hit(info: DamageInfo) -> DamageInfo.Outcome:
 		return DamageInfo.Outcome.IGNORED
 	var defense := {"physical": data.defense_physical, "fire": data.defense_physical * 0.6,
 		"absorb_physical": data.absorb_physical, "absorb_fire": data.absorb_fire}
-	var result := DamageCalculator.compute(info.rating, info.attack.damage_mult if info.attack else 1.0, defense, info.critical)
+	var mult := info.attack.damage_mult if info.attack else 1.0
+	var from_behind := info.attacker != null and forward().dot((info.attacker.global_position - global_position).normalized()) < -0.3
+	if data.weak_point_back != 1.0 and from_behind:
+		mult *= data.weak_point_back  # struck the weak point
+		VFX.embers_burst(get_parent(), global_position + Vector3.UP * 1.1 * data.model_scale, 40, 0.3)
+	var result := DamageCalculator.compute(info.rating, mult, defense, info.critical)
 	var front := _is_in_front(info.attacker)
 	if body_state == Body.BLOCK and front and not info.critical:
 		var leak := result.total * 0.12
@@ -528,7 +544,8 @@ func _on_died() -> void:
 	collision_layer = 0
 	remove_from_group(&"lockable")
 	hurtbox.set_deferred("monitorable", false)
-	AudioManager.play_3d(&"enemy_death", global_position + Vector3.UP, 0.0)
+	AudioManager.play_3d(data.vocal_death, global_position + Vector3.UP, 0.0)
+	GameState.record_kill(data.id)
 	GameState.add_embers(data.embers_reward)
 	EventBus.enemy_killed.emit(self, data.embers_reward)
 	died.emit(self)

@@ -50,6 +50,17 @@ by design: to restore the toll, or to keep the silence?
 | Calvaine | Subtitled lines | Intro: contempt. Phase 2: the city burned when it last tolled. Death: "so quiet" |
 | Clapper of the Stilled Bell | Item text | States the trade outright — the only time the game nearly says it |
 
+## Added in v0.3
+
+- **The Ashen Vigil armour.** The last keepers sealed their oaths into their plate with gold and
+  fire; the rune bands are those oaths, still burning. They flare when the keeper fights in earnest.
+- **Tallow Hounds.** Mourners left candles on the Vigil's graves. When the dead rose, the wax
+  followed — warm, shapeless and hungry for the heat of the living. They sleep curled on the graves
+  until something warm comes near.
+- **The Warden's Psalter** (hidden reliquary behind an illusory wall in the nave): "Ring, and the deep
+  remembers us. Be silent, and the dead forget to lie down. There is no third bell." — the clearest
+  statement of Calvaine's dilemma, deliberately hidden.
+
 ## Endings (planned beyond the slice)
 
 1. **Ring the Vesper** — the dead sleep; the Undertone wakes (sequel hook).

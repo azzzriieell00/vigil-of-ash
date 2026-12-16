@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_1o1rk"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="2_i1yjr"]
+
+[resource]
+script = ExtResource("2_i1yjr")
+id = &"hound_jaws"
+display_name = "Tallow Jaws"
+description = ""
+weapon_class = &"longsword"
+rarity = 0
+base_physical = 100.0
+base_fire = 0.0
+scaling_str = 0.5
+scaling_dex = 0.5
+scaling_int = 0.0
+req_str = 8
+req_dex = 8
+max_upgrade = 5
+block_absorb = 0.6
+guard_stability = 35.0
+light_combo = Array[ExtResource("1_1o1rk")]([])
+mesh_style = &""
+blade_length = 0.55
+hitbox_radius = 0.28
+two_handed = false
+weight = 4.0

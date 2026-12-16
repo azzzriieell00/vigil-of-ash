@@ -31,6 +31,7 @@ const BINDINGS := {
 	"inventory": [[KEY, KEY_I], [JOY_BTN, JOY_BUTTON_BACK]],
 	"pause": [[KEY, KEY_ESCAPE], [JOY_BTN, JOY_BUTTON_START]],
 	"switch_weapon": [[KEY, KEY_1], [JOY_BTN, JOY_BUTTON_DPAD_RIGHT]],
+	"toggle_helmet": [[KEY, KEY_H], [JOY_BTN, JOY_BUTTON_DPAD_UP]],
 }
 
 

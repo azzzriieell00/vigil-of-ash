@@ -40,8 +40,9 @@ func _build_scene() -> void:
 	lantern.position = Vector3(0.8, 0, 0)
 	var rig := KnightRig.new()
 	add_child(rig)
-	rig.build(&"knight", &"longsword")
+	rig.build(&"ashen_lord", &"longsword")
 	rig.setup_animations([])
+	rig.set_inscription_glow(0.6)
 	rig.position = Vector3(-0.4, 0, 0.9)
 	rig.rotation_degrees.y = 60
 	rig.play(&"kneel")

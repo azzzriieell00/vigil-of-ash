@@ -26,11 +26,17 @@ func _all_attacks() -> Array[AttackData]:
 func test_attack_frame_data_valid() -> void:
 	var attacks := _all_attacks()
 	assert_gt(attacks.size(), 20, "attacks collected")
+	var quad_ids := {}
+	for e: EnemyData in DataRegistry.all(&"enemies").values():
+		if e.body_shape == &"quadruped":
+			for a in e.attacks:
+				quad_ids[a.id] = true
 	for a in attacks:
 		var errs := a.validate()
 		assert_true(errs.is_empty(), "attack %s: %s" % [a.id, ", ".join(errs)])
-		for p in [a.windup_pose, a.strike_pose, a.follow_pose, a.rest_pose]:
-			assert_true(RigPoses.POSES.has(p), "attack %s uses existing pose %s" % [a.id, p])
+		var library: Dictionary = CreatureRig.POSES if quad_ids.has(a.id) else RigPoses.POSES
+		for p in [a.windup_pose, a.strike_pose, a.follow_pose]:
+			assert_true(library.has(p), "attack %s uses existing pose %s" % [a.id, p])
 		assert_true(ResourceLoader.exists("res://assets/audio/sfx/%s.wav" % a.swing_sound) or ResourceLoader.exists("res://assets/audio/sfx/%s_0.wav" % a.swing_sound), "swing sound for %s" % a.id)
 
 

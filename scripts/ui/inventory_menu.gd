@@ -5,7 +5,7 @@ extends CanvasLayer
 signal equipment_changed
 
 const TABS := [["Weapons", ItemData.Category.WEAPON], ["Armour", ItemData.Category.ARMOR],
-	["Items", ItemData.Category.CONSUMABLE], ["Upgrades", ItemData.Category.UPGRADE], ["Keys & Lore", -1]]
+	["Items", ItemData.Category.CONSUMABLE], ["Upgrades", ItemData.Category.UPGRADE], ["Keys & Lore", -1], ["Bestiary", -2]]
 
 var _root: Control
 var _tabs: TabBar
@@ -104,6 +104,9 @@ func _ids_for_tab() -> Array[StringName]:
 func _refresh() -> void:
 	for c in _list.get_children():
 		c.queue_free()
+	if TABS[_tabs.current_tab][1] == -2:
+		_refresh_bestiary()
+		return
 	var ids := _ids_for_tab()
 	for id in ids:
 		var d := DataRegistry.item(id)
@@ -180,3 +183,51 @@ func _do_action() -> void:
 				GameState.add_embers(d.embers_value)
 				AudioManager.play_2d(&"item_pickup", -4.0)
 	_refresh()
+
+
+# ------------------------------------------------------------------ bestiary
+static func _creature(id: StringName) -> EnemyData:
+	var d := DataRegistry.enemy(id)
+	return d if d else DataRegistry.boss(id)
+
+
+func _refresh_bestiary() -> void:
+	var ids: Array = GameState.bestiary.keys()
+	ids.sort()
+	if ids.is_empty():
+		_list.add_child(UITheme.label("   (nothing recorded yet)", 20, UITheme.TEXT_DIM))
+		_select_creature(&"")
+		return
+	for id in ids:
+		var d := _creature(id)
+		if d == null:
+			continue
+		var b := UITheme.button("%s   %s" % [d.display_name, "†" .repeat(mini(int(GameState.bestiary[id]["kills"]), 3))], func(): _select_creature(id))
+		b.focus_entered.connect(func(): _select_creature(id))
+		_list.add_child(b)
+	_select_creature(ids[0])
+
+
+## Knowledge grows with experience: seen -> appearance/habitat, slain -> behaviour,
+## slain three times -> weakness and lore.
+func bestiary_text(id: StringName) -> String:
+	var d := _creature(id)
+	var tier := GameState.bestiary_tier(id)
+	if d == null or tier == 0:
+		return ""
+	var t := "%s\n\nHabitat: %s" % [d.bestiary_appearance, d.bestiary_habitat]
+	t += "\n\nBehaviour: " + (d.bestiary_behaviour if tier >= 2 else "(slay one to learn more)")
+	t += "\n\nWeakness: " + (d.bestiary_weakness if tier >= 3 else "(slay three to learn more)")
+	if tier >= 3:
+		t += "\n\n" + d.bestiary_lore
+	return t
+
+
+func _select_creature(id: StringName) -> void:
+	_action.visible = false
+	var d := _creature(id)
+	_detail_title.text = d.display_name if d else ""
+	_detail_title.add_theme_color_override("font_color", UITheme.TEXT)
+	var k := int(GameState.bestiary.get(id, {"kills": 0})["kills"]) if d else 0
+	_stats.text = ("Slain: %d" % k) if d else ""
+	_detail_body.text = bestiary_text(id)

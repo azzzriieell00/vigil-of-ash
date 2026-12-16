@@ -24,19 +24,32 @@ func _ready() -> void:
 	floor.mesh = pm
 	floor.material_override = MaterialLib.textured("flagstone", Color.WHITE, 0.5)
 	add_child(floor)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20, -150, 0)
+	rim.light_color = Color(1.0, 0.6, 0.3)
+	rim.light_energy = 1.2
+	add_child(rim)
 	var weapon := &"clapper" if style == &"warden" else (&"rusted_sword" if style == &"thrall" else &"longsword")
 	for i in poses.size():
-		var rig := KnightRig.new()
+		var rig: KnightRig = CreatureRig.new() if style == &"hound" else KnightRig.new()
 		add_child(rig)
 		rig.build(style, weapon)
 		rig.position = Vector3((i - (poses.size() - 1) * 0.5) * 1.6, 0, 0)
 		rig.rotation_degrees.y = {"front": 0.0, "side": -90.0, "back": 180.0, "three": -35.0}[view] + 180.0
-		rig.apply_pose(StringName(poses[i]))
+		var pose_name := String(poses[i])
+		if pose_name.ends_with("+hood"):
+			pose_name = pose_name.trim_suffix("+hood")
+			rig.set_appearance(&"set_ashen", &"hood")
+		elif pose_name.ends_with("+vigil"):
+			pose_name = pose_name.trim_suffix("+vigil")
+			rig.set_appearance(&"set_vigil", &"helm_greathelm")
+		rig.set_inscription_glow(1.2)
+		rig.apply_pose(StringName(pose_name))
 	var cam := Camera3D.new()
 	cam.fov = 40
 	add_child(cam)
-	cam.position = Vector3(0, 1.2, 4.0 + poses.size() * 1.25)
-	cam.look_at(Vector3(0, 1.0, 0))
+	cam.position = Vector3(0, 1.3, 2.4 + poses.size() * 1.05)
+	cam.look_at(Vector3(0, 1.15, 0))
 	for f in 8:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)

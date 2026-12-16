@@ -30,6 +30,23 @@ extends Resource
 @export_range(0.0, 1.0) var dodge_chance: float = 0.2
 @export var retreat_health_ratio: float = 0.25
 @export var preferred_range: float = 2.6
+@export_group("Anatomy and behaviour")
+## upright (humanoid capsule) or quadruped (horizontal body)
+@export var body_shape: StringName = &"upright"
+## Damage multiplier for hits landing on the back (1.0 = no weak point)
+@export var weak_point_back: float = 1.0
+## Lies dormant (no vision cone) until the player comes close, makes noise, or strikes it
+@export var ambush: bool = false
+@export var ambush_wake_range: float = 6.5
+@export var vocal_alert: StringName = &"enemy_grunt"
+@export var vocal_attack: StringName = &"enemy_grunt"
+@export var vocal_death: StringName = &"enemy_death"
+@export_group("Bestiary")
+@export_multiline var bestiary_appearance: String = ""
+@export var bestiary_habitat: String = ""
+@export_multiline var bestiary_behaviour: String = ""
+@export var bestiary_weakness: String = ""
+@export_multiline var bestiary_lore: String = ""
 @export_group("Combat")
 @export var attack_power: float = 70.0
 @export var attacks: Array[AttackData] = []

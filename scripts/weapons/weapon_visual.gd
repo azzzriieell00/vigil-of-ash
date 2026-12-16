@@ -42,7 +42,24 @@ static func _sword(root: Node3D, length: float, width: float, blade_mat: Materia
 	# fuller (central groove) and edge bevel read as darker / brighter strips
 	var fuller := BoxMesh.new()
 	fuller.size = Vector3(width * 0.22, 0.013, length * 0.7)
-	_part(root, fuller, MaterialLib.flat(Color(0.18, 0.18, 0.2), 0.35, 0.9), Vector3(0, 0, -0.14 - length * 0.4))
+	# the fuller doubles as a rune channel: dark at rest, it fills with ember light when the blade is used
+	var rune := StandardMaterial3D.new()
+	rune.albedo_color = Color(0.12, 0.1, 0.09)
+	rune.metallic = 0.9
+	rune.roughness = 0.35
+	rune.emission_enabled = true
+	rune.emission = Color(1.0, 0.42, 0.1)
+	rune.emission_energy_multiplier = 0.0
+	_part(root, fuller, rune, Vector3(0, 0, -0.14 - length * 0.4))
+	root.set_meta(&"rune_material", rune)
+	var light := OmniLight3D.new()
+	light.name = "BladeLight"
+	light.light_color = Color(1.0, 0.5, 0.18)
+	light.light_energy = 0.0
+	light.omni_range = 3.5
+	light.shadow_enabled = false
+	light.position = Vector3(0, 0, -0.14 - length * 0.5)
+	root.add_child(light)
 	var tip := CylinderMesh.new()
 	tip.top_radius = 0.0
 	tip.bottom_radius = width * 0.7

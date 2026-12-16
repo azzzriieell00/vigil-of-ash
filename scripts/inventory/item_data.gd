@@ -20,6 +20,9 @@ enum ArmorSlot { NONE, HEAD, CHEST, HANDS, LEGS, RING }
 @export var absorb_physical: float = 0.0
 @export var absorb_fire: float = 0.0
 @export var poise: float = 0.0
+## Appearance slot this piece shows on the character (set_ashen, set_vigil, helm_visor, helm_greathelm).
+@export var visual: StringName = &""
+@export var weight: float = 0.0
 @export_group("Consumable")
 @export var heal_amount: float = 0.0
 @export var embers_value: int = 0

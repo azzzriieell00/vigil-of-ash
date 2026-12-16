@@ -71,6 +71,9 @@ var _crit_applied := false
 var _last_safe_pos := Vector3.ZERO
 var _interactables: Array[Node] = []
 var input_enabled := true
+## Equip-load tier changes how the keeper rolls: light = quick & long i-frames, heavy = a slow tumble.
+var load_tier: StringName = &"medium"
+const ROLL_TIERS := {&"light": [1.12, 0.92, 1.1, 0.85], &"medium": [1.0, 1.0, 1.0, 1.0], &"heavy": [0.72, 1.25, 0.7, 1.4]}  # speed, duration, iframe scale, stamina
 ## Test hook: when set, replaces analog movement input.
 var debug_move_input := Vector2.ZERO
 var use_debug_input := false
@@ -95,7 +98,8 @@ func _ready() -> void:
 	add_child(model)
 	rig = KnightRig.new()
 	model.add_child(rig)
-	rig.build(&"knight", &"")
+	rig.build(&"ashen_lord", &"")
+	_build_signature_fx()
 
 	# The keeper's ember sigil glows faintly: keeps the character readable in the dark.
 	var glow := OmniLight3D.new()
@@ -151,7 +155,88 @@ func _ready() -> void:
 
 	apply_stats(true)
 	equip_weapon(GameState.equipped_weapon)
+	refresh_appearance()
 	_last_safe_pos = global_position
+
+
+# ------------------------------------------------------------------ signature look and glow
+var _glow_flash := 0.0
+var _weapon_glow := 0.0
+var _charge_fx: GPUParticles3D
+## Recoil when a swing strikes a wall (weapons never pass through level geometry).
+var _recoil_checked := false
+var _inscription_light: OmniLight3D
+var _cloak_ash: GPUParticles3D
+
+
+func _build_signature_fx() -> void:
+	_inscription_light = OmniLight3D.new()
+	_inscription_light.name = "InscriptionLight"
+	_inscription_light.light_color = Color(1.0, 0.5, 0.18)
+	_inscription_light.omni_range = 3.0
+	_inscription_light.light_energy = 0.0
+	_inscription_light.shadow_enabled = false
+	_inscription_light.position = Vector3(0, 1.3, -0.3)
+	model.add_child(_inscription_light)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.35, 0.05, 0.05)
+	pm.direction = Vector3(0, 0.5, 1)
+	pm.spread = 30.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.9
+	pm.gravity = Vector3(0, 0.4, 0)
+	pm.turbulence_enabled = true
+	pm.color_ramp = VFX._ramp(Color(0.55, 0.52, 0.48, 0.8), Color(0.3, 0.28, 0.26, 0))
+	_cloak_ash = VFX.make_particles(40, 1.6, VFX._billboard(Color(0.6, 0.56, 0.5), 0.0), 0.035, pm, false)
+	_cloak_ash.local_coords = false
+	_cloak_ash.emitting = false
+	if not rig.cloak_segments.is_empty():
+		rig.cloak_segments[-1].add_child(_cloak_ash)
+		_cloak_ash.position = Vector3(0, -0.5, 0)
+
+
+func refresh_appearance() -> void:
+	var a := GameState.appearance()
+	rig.set_appearance(a["body"], a["head"])
+
+
+func toggle_helmet() -> void:
+	GameState.set_flag(&"helmet_hidden", not GameState.has_flag(&"helmet_hidden"))
+	refresh_appearance()
+
+
+## Inscriptions breathe slowly at rest, gather while charging, flare on criticals and perfect parries.
+func flare_inscriptions(amount := 4.5) -> void:
+	_glow_flash = maxf(_glow_flash, amount)
+
+
+func _update_signature(delta: float) -> void:
+	_glow_flash = move_toward(_glow_flash, 0.0, delta * 4.0)
+	var base := 0.3 + 0.12 * sin(_clock * 1.6)
+	if state == State.CHARGING:
+		base = lerpf(0.6, 3.2, clampf(state_time / CHARGE_MAX, 0.0, 1.0))
+	var e := maxf(base, _glow_flash)
+	rig.set_inscription_glow(e)
+	_inscription_light.light_energy = maxf(e - 0.4, 0.0) * 0.45
+	var blade := 0.0
+	if state == State.CHARGING:
+		blade = lerpf(0.5, 5.0, clampf(state_time / CHARGE_MAX, 0.0, 1.0))
+	elif state == State.ATTACK and current_attack and current_attack.phase_at(state_time) != &"recovery":
+		blade = 2.5 + _glow_flash
+	_weapon_glow = move_toward(_weapon_glow, blade, delta * 14.0)
+	if rig.weapon_model and rig.weapon_model.has_meta(&"rune_material"):
+		(rig.weapon_model.get_meta(&"rune_material") as StandardMaterial3D).emission_energy_multiplier = _weapon_glow
+		var bl := rig.weapon_model.get_node_or_null("BladeLight") as OmniLight3D
+		if bl:
+			bl.light_energy = _weapon_glow * 0.35
+	if _charge_fx == null and rig.grip:
+		_charge_fx = VFX.charge_gather(rig.grip)
+		_charge_fx.position = Vector3(0, 0, -0.6)
+	if _charge_fx:
+		_charge_fx.emitting = state == State.CHARGING
+	if _cloak_ash:
+		_cloak_ash.emitting = Vector2(velocity.x, velocity.z).length() > RUN_SPEED + 0.5
 
 
 func attach_camera(cam: CameraRig) -> void:
@@ -166,6 +251,7 @@ func apply_stats(fill: bool) -> void:
 		stamina.regen_per_sec = 58.0
 	var armor := GameState.armor_totals()
 	poise.setup(20.0 + float(armor["poise"]), false)
+	load_tier = GameState.load_tier()
 	status.resistance = clampf(float(GameState.attributes.get(&"devotion", 9)) * 0.02, 0.0, 0.6)
 
 
@@ -226,6 +312,7 @@ func _physics_process(delta: float) -> void:
 		State.DEAD, State.BUSY: _decelerate(delta, DECEL)
 	_apply_gravity_and_move(delta)
 	_update_guard_visual(delta)
+	_update_signature(delta)
 	_footsteps(delta)
 
 
@@ -256,6 +343,8 @@ func _read_buffered_input() -> void:
 		interact()
 	if Input.is_action_just_pressed("switch_weapon") and state == State.FREE:
 		_cycle_weapon()
+	if Input.is_action_just_pressed("toggle_helmet") and state == State.FREE:
+		toggle_helmet()
 	guarding = Input.is_action_pressed("block") and state in [State.FREE] and is_on_floor()
 
 
@@ -398,6 +487,7 @@ func _start_attack(a: AttackData) -> bool:
 		return false
 	current_attack = a
 	attack_serial += 1
+	_recoil_checked = false
 	_set_state(State.ATTACK)
 	rig.play(a.anim_name(), true)
 	return true
@@ -413,6 +503,7 @@ func try_dodge() -> bool:
 		rig.play(&"backstep", true)
 		AudioManager.play_3d(&"footstep_stone", global_position, -4.0)
 		return true
+	stamina.spend(ROLL_COST * (float(ROLL_TIERS[load_tier][3]) - 1.0))
 	_roll_dir = _world_dir(inp).normalized()
 	model.rotation.y = atan2(-_roll_dir.x, -_roll_dir.z)
 	_set_state(State.ROLL)
@@ -502,6 +593,8 @@ func _state_attack(delta: float) -> void:
 	var hv := forward() * lunge
 	velocity.x = move_toward(velocity.x, hv.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, hv.z, 30.0 * delta)
+	if not _crit_target and a.is_active_at(t) and _check_blade_against_world(a):
+		return
 	if _crit_target:
 		_process_critical(t)
 	elif a.is_active_at(t):
@@ -533,6 +626,48 @@ func _state_attack(delta: float) -> void:
 		combo_index = 0
 
 
+## Ray from hilt to tip against level geometry. Walls stop the swing with a recoil; floors and
+## the like only throw sparks/dust (a heavy blow may touch the ground in its follow-through).
+func _check_blade_against_world(a: AttackData) -> bool:
+	if rig.grip == null or weapon == null:
+		return false
+	# cast from the chest (never inside a wall even when pressed against one) to the blade tip
+	var from := global_position + Vector3.UP * 1.3
+	var to := rig.grip.global_transform * Vector3(0, 0, -0.15 - weapon.blade_length)
+	var q := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	q.exclude = [get_rid()]
+	q.hit_from_inside = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var collider := hit["collider"] as Node
+	if collider and collider.is_in_group(&"breakables"):
+		return false  # crates are meant to be smashed: let the hitbox handle them
+	var surface: StringName = collider.get_meta(&"surface", &"stone") if collider else &"stone"
+	var n: Vector3 = hit["normal"]
+	if _recoil_checked:
+		return false
+	_recoil_checked = true
+	VFX.impact(get_parent(), hit["position"], n, surface)
+	if absf(n.y) > 0.7 or a.hyperarmor:
+		return false
+	# deflected: the blade bounces off the wall and the keeper staggers back
+	hitbox.deactivate()
+	VFX.trail_off(rig)
+	current_attack = null
+	_set_state(State.HIT)
+	state_time = 0.05
+	rig.play(&"guard_hit", true)
+	_knockback = -forward() * 2.0
+	EventBus.camera_shake.emit(0.2)
+	EventBus.noise_emitted.emit(global_position, 10.0, self)
+	recoil_count += 1
+	return true
+
+
+var recoil_count := 0
+
+
 func _finish_attack() -> void:
 	hitbox.deactivate()
 	VFX.trail_off(rig)
@@ -562,6 +697,8 @@ func _state_charging(delta: float) -> void:
 	if held and state_time < CHARGE_MAX:
 		return
 	var a: AttackData = weapon.charged if state_time >= CHARGE_MIN else weapon.heavy
+	if a == weapon.charged:
+		flare_inscriptions(3.5)
 	if a == weapon.heavy:
 		_set_state(State.FREE)
 	if not _start_attack(a):
@@ -599,6 +736,7 @@ func _start_critical(target: Node3D) -> void:
 	# step into a consistent striking distance
 	global_position = target.global_position - to.normalized() * 1.15
 	target.begin_critical(self)
+	flare_inscriptions(5.0)
 	current_attack = weapon.critical
 	_set_state(State.ATTACK)
 	rig.play(current_attack.anim_name(), true)
@@ -621,19 +759,24 @@ func _process_critical(t: float) -> void:
 
 
 # ------------------------------------------------------------------ evasion / misc states
+func roll_time() -> float:
+	return ROLL_TIME * float(ROLL_TIERS[load_tier][1])
+
+
 func _state_roll(delta: float) -> void:
-	var t := state_time / ROLL_TIME
-	var speed := lerpf(7.6, 2.4, clampf(t * 1.3, 0.0, 1.0)) if t < 0.85 else 0.0
+	var tier: Array = ROLL_TIERS[load_tier]
+	var t := state_time / roll_time()
+	var speed := lerpf(7.6, 2.4, clampf(t * 1.3, 0.0, 1.0)) * float(tier[0]) if t < 0.85 else 0.0
 	velocity.x = _roll_dir.x * speed
 	velocity.z = _roll_dir.z * speed
-	if state_time >= ROLL_TIME * 0.78:
+	if state_time >= roll_time() * 0.78:
 		var q := _peek_queued()
 		if q == &"attack_light":
 			_take_queued()
 			_set_state(State.FREE)
 			try_light_attack()
 			return
-	if state_time >= ROLL_TIME:
+	if state_time >= roll_time():
 		_set_state(State.FREE)
 		rig.play(&"loco")
 
@@ -677,7 +820,7 @@ func _state_drink(delta: float) -> void:
 func is_invulnerable() -> bool:
 	match state:
 		State.ROLL:
-			return state_time >= ROLL_IFRAMES.x and state_time <= ROLL_IFRAMES.y
+			return state_time >= ROLL_IFRAMES.x and state_time <= ROLL_IFRAMES.y * float(ROLL_TIERS[load_tier][2])
 		State.BACKSTEP:
 			return state_time >= BACKSTEP_IFRAMES.x and state_time <= BACKSTEP_IFRAMES.y
 		State.DEAD, State.BUSY:
@@ -713,7 +856,7 @@ func build_damage_info(a: AttackData) -> DamageInfo:
 
 
 func can_hit(target: Node) -> bool:
-	return target != self and target.is_in_group(&"enemies")
+	return target != self and (target.is_in_group(&"enemies") or target.is_in_group(&"breakables"))
 
 
 func on_hit_result(outcome: DamageInfo.Outcome, target: Node3D, info: DamageInfo) -> void:
@@ -738,6 +881,7 @@ func receive_hit(info: DamageInfo) -> DamageInfo.Outcome:
 		EventBus.camera_shake.emit(0.2)
 		if pq == 2:
 			stamina.restore(PARRY_COST)  # perfect timing refunds the parry's stamina
+			flare_inscriptions(4.0)
 		return DamageInfo.Outcome.PERFECT_PARRIED if pq == 2 else DamageInfo.Outcome.PARRIED
 	var defense := GameState.armor_totals()
 	var result := DamageCalculator.compute(_scaled_rating(info), info.attack.damage_mult if info.attack else 1.0, defense, info.critical)
@@ -922,9 +1066,24 @@ func _footsteps(delta: float) -> void:
 	var stride := 1.5 if sp < 5.0 else 1.9
 	if _step_accum >= stride:
 		_step_accum = 0.0
-		AudioManager.play_3d(&"footstep_stone", global_position, -10.0 + minf(sp, 7.0))
+		AudioManager.play_3d(StringName("footstep_" + String(surface_below())), global_position, -10.0 + minf(sp, 7.0))
 		if sp > 5.0:
 			EventBus.noise_emitted.emit(global_position, 5.0, self)
+
+
+## Surface under the feet: stone | earth | wood (from the collider's "surface" meta).
+func surface_below() -> StringName:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 0.6, Layers.WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or hit["collider"] == null:
+		return &"stone"
+	var s: StringName = (hit["collider"] as Node).get_meta(&"surface", &"stone")
+	match s:
+		&"earth", &"wood":
+			return s
+		&"floor":
+			return &"stone"
+	return &"stone"
 
 
 func lock_point() -> Vector3:
