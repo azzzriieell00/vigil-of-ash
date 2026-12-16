@@ -45,6 +45,11 @@ var meshes: Array[MeshInstance3D] = []
 var ember_parts: Array[MeshInstance3D] = []
 var _flash_mat: StandardMaterial3D
 var _flash_left := 0.0
+## Appearance slots (equipment-driven visibility). Parts built while current_slot is set get tagged.
+var current_slot: StringName = &""
+var slot_parts: Dictionary = {}
+var cloak_segments: Array[SecondaryMotion] = []
+var inscription_mat: StandardMaterial3D
 
 
 func build(rig_style: StringName, weapon_style: StringName) -> void:
@@ -66,6 +71,10 @@ func build(rig_style: StringName, weapon_style: StringName) -> void:
 	grip.rotation_degrees = Vector3(-40, 0, 0)
 	joints[&"HandR"].add_child(grip)
 	match style:
+		&"ashen_lord":
+			_build_knight(false)
+			ProtagonistBuilder.build(self)
+			set_appearance(&"set_ashen", &"helm_visor")
 		&"thrall":
 			_build_thrall()
 		&"warden":
@@ -101,7 +110,38 @@ func _p(joint: StringName, mesh: Mesh, mat: Material, pos: Vector3, rot := Vecto
 	mi.rotation_degrees = rot
 	mi.scale = scl
 	(joints[joint] as Node3D).add_child(mi)
+	if current_slot != &"":
+		tag(mi)
 	return mi
+
+
+func tag(mi: MeshInstance3D) -> void:
+	if not slot_parts.has(current_slot):
+		slot_parts[current_slot] = []
+	slot_parts[current_slot].append(mi)
+
+
+## body_set: set_ashen | set_vigil ; head: helm_visor | helm_greathelm | hood
+func set_appearance(body_set: StringName, head: StringName) -> void:
+	for slot: StringName in slot_parts:
+		var on := slot == body_set or slot == head or (slot == &"cloak" and body_set == &"set_ashen")
+		for mi: MeshInstance3D in slot_parts[slot]:
+			if is_instance_valid(mi):
+				mi.visible = on
+
+
+func visible_slots() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for slot: StringName in slot_parts:
+		if not slot_parts[slot].is_empty() and (slot_parts[slot][0] as MeshInstance3D).visible:
+			out.append(slot)
+	return out
+
+
+## The protagonist's signature: engraved runes glowing ember-orange.
+func set_inscription_glow(energy: float) -> void:
+	if inscription_mat:
+		inscription_mat.emission_energy_multiplier = energy
 
 
 static func _cyl(top: float, bottom: float, h: float, segs := 18) -> CylinderMesh:
@@ -128,6 +168,29 @@ static func _box(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size
 	return b
+
+
+## Cloth band wrapped around the back (+Z), centred on the local Y axis, hanging down from y=0.
+## UV.y runs v0..v1 so stacked bands read as one cloak in the sway shader.
+static func curved_panel(arc_deg: float, r_top: float, r_bottom: float, h: float, v0: float, v1: float, cols := 12, rows := 4) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arc := deg_to_rad(arc_deg)
+	for r in rows:
+		for c in cols:
+			var quad := []
+			for corner in [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]]:
+				var u := float(corner[0]) / cols
+				var t := float(corner[1]) / rows
+				var ang := PI * 0.5 - arc * 0.5 + arc * u
+				var rad := lerpf(r_top, r_bottom, t)
+				var p := Vector3(cos(ang) * rad, -h * t, sin(ang) * rad)
+				quad.append([p, Vector2(u, lerpf(v0, v1, t)), Vector3(cos(ang), 0, sin(ang))])
+			for idx in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(quad[idx][1])
+				st.set_normal(quad[idx][2])
+				st.add_vertex(quad[idx][0])
+	return st.commit()
 
 
 static func _cloth_panel(w: float, h: float) -> PlaneMesh:
@@ -173,6 +236,9 @@ func _build_knight(statue: bool) -> void:
 	var trim := MaterialLib.armor("blackened_bronze", Color(0.85, 0.68, 0.42), -0.05)
 	var mail := MaterialLib.textured("steel", Color(0.32, 0.32, 0.34), 9.0, 0.85, false, 0.15)
 	var cloth_col := Color(0.16, 0.17, 0.2)
+	var tagged := style == &"ashen_lord"
+	if tagged:
+		current_slot = &"set_vigil"
 	if statue:
 		var stone := MaterialLib.textured("cathedral_stone", Color(0.78, 0.76, 0.72), 1.6, 0.0, false)
 		steel = stone
@@ -192,6 +258,8 @@ func _build_knight(statue: bool) -> void:
 	_p(&"Chest", _cyl(0.1, 0.16, 0.11), steel, Vector3(0, 0.26, 0), Vector3.ZERO, Vector3(1, 1, 0.9))
 	_p(&"Neck", _cyl(0.065, 0.07, 0.1), mail, Vector3(0, 0.03, 0))
 	# great helm with visor slit and breaths
+	if tagged:
+		current_slot = &"helm_greathelm"
 	_p(&"Head", _cyl(0.128, 0.122, 0.25), steel, Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1, 1, 1.05))
 	_p(&"Head", _sph(0.128, true), steel, Vector3(0, 0.225, 0), Vector3.ZERO, Vector3(1, 0.7, 1.05))
 	_p(&"Head", _box(Vector3(0.19, 0.02, 0.03)), MaterialLib.flat(Color(0.01, 0.01, 0.01), 1.0), Vector3(0, 0.135, -0.122))
@@ -199,6 +267,8 @@ func _build_knight(statue: bool) -> void:
 	for i in 4:
 		_p(&"Head", _box(Vector3(0.012, 0.012, 0.02)), MaterialLib.flat(Color(0.02, 0.02, 0.02)), Vector3(0.05 + 0.014 * (i % 2), 0.06 - 0.02 * (i / 2), -0.126))
 	_p(&"Head", _box(Vector3(0.018, 0.07, 0.26)), trim, Vector3(0, 0.31, 0.0))
+	if tagged:
+		current_slot = &"set_vigil"
 	_limbs(steel, mail, dark, false)
 	if statue:
 		return
@@ -209,6 +279,7 @@ func _build_knight(statue: bool) -> void:
 	_p(&"Chest", _cloth_panel(0.6, 1.1), MaterialLib.cloth_sway(Color(0.12, 0.11, 0.12), 1.0), Vector3(0, -0.3, 0.19), Vector3(6, 180, 0))
 	# ember sigil on the chest
 	_p(&"Chest", _sph(0.03), MaterialLib.emissive(Color(1.0, 0.5, 0.15), 1.6), Vector3(0, 0.16, -0.168), Vector3.ZERO, Vector3(1, 1.4, 0.3))
+	current_slot = &""
 
 
 func _build_thrall() -> void:

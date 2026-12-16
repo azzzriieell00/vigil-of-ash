@@ -189,6 +189,131 @@ def bark(seed, name, base_rgb):
     save_set(name, tint(g, base_rgb), ridges, 0.9 - 0.1 * ridges, 9.0)
 
 
+def _tiled_polyline(img, pts, value, thickness):
+    for dx in (-N, 0, N):
+        for dy in (-N, 0, N):
+            q = (pts + np.array([dx, dy])).astype(np.int32)
+            cv2.polylines(img, [q], False, value, thickness, cv2.LINE_AA)
+
+
+def _scroll(rng, cx, cy, r0, turns, direction):
+    """Spiral scroll curl -- the basic motif of the filigree."""
+    t = np.linspace(0, turns * 2 * np.pi, 120)
+    r = r0 * (1 - t / (turns * 2 * np.pi + 1.0)) ** 1.3
+    a = t * direction + rng.uniform(0, 6.28)
+    return np.stack([cx + np.cos(a) * r, cy + np.sin(a) * r], 1)
+
+
+def _sweep(rng, x0, y0, length, bend):
+    t = np.linspace(0, 1, 80)
+    x = x0 + t * length
+    y = y0 + np.sin(t * np.pi) * bend + np.sin(t * np.pi * 3) * bend * 0.15
+    return np.stack([x, y], 1)
+
+
+def engraved_blacksteel(seed, name):
+    """Blackened steel with gold-inlaid filigree, carved grooves and a band of runes.
+    Extra maps: metallic.png, emission.png (runes only -> the protagonist's glowing inscriptions)."""
+    rng = np.random.default_rng(seed)
+    inlay = np.zeros((N, N), np.float32)
+    for _ in range(26):
+        cx, cy = rng.uniform(0, N, 2)
+        pts = _scroll(rng, cx, cy, rng.uniform(18, 46), rng.uniform(1.2, 2.2), rng.choice([-1, 1]))
+        _tiled_polyline(inlay, pts, 1.0, 2)
+        tail = _sweep(rng, cx, cy, rng.uniform(-120, 120), rng.uniform(-40, 40))
+        _tiled_polyline(inlay, tail, 1.0, 2)
+    for _ in range(40):  # small leaf flourishes
+        cx, cy = rng.uniform(0, N, 2)
+        a = rng.uniform(0, np.pi)
+        l = rng.uniform(8, 18)
+        leaf = np.array([[cx, cy], [cx + np.cos(a) * l, cy + np.sin(a) * l]])
+        _tiled_polyline(inlay, leaf, 1.0, 3)
+    runes = np.zeros((N, N), np.float32)
+    for band_y in (N * 0.25, N * 0.75):
+        x = 0.0
+        while x < N - 24:
+            g = rng.integers(0, 6)
+            ox, oy = x + 6, band_y
+            strokes = [
+                [[0, -12], [0, 12]], [[-6, -12], [6, 0], [-6, 12]], [[-6, -12], [6, -12], [0, 12]],
+                [[-6, 12], [0, -12], [6, 12]], [[-6, -6], [6, -6], [6, 6], [-6, 6]], [[0, -12], [-6, 0], [0, 12], [6, 0], [0, -12]],
+            ][g]
+            pts = np.array(strokes, np.float32) + np.array([ox, oy])
+            _tiled_polyline(runes, pts, 1.0, 2)
+            x += rng.uniform(20, 30)
+        _tiled_polyline(runes, np.array([[0, band_y - 18], [N, band_y - 18]]), 0.6, 1)
+        _tiled_polyline(runes, np.array([[0, band_y + 18], [N, band_y + 18]]), 0.6, 1)
+    groove = cv2.dilate(np.maximum(inlay, runes), np.ones((5, 5), np.uint8)) - np.maximum(inlay, runes)
+    groove = np.clip(groove, 0, 1)
+    brushed = sum(np.roll(rng.random((N, N)), k, 1) for k in range(-12, 13)) / 25.0
+    brushed = (brushed - brushed.min()) / (brushed.max() - brushed.min())
+    wear = fbm(rng, 6, 4)
+    scratch = np.zeros((N, N), np.float32)
+    for _ in range(180):
+        x0, y0 = rng.integers(0, N, 2)
+        ang = rng.uniform(0, np.pi)
+        ln = rng.integers(8, 50)
+        cv2.line(scratch, (int(x0), int(y0)), (int(x0 + np.cos(ang) * ln), int(y0 + np.sin(ang) * ln)), 1.0, 1, cv2.LINE_AA)
+    base = 0.08 + 0.05 * brushed + 0.1 * scratch + 0.06 * np.clip(wear - 0.55, 0, 1)
+    albedo = np.dstack([base * 0.95, base * 0.97, base * 1.05])
+    gold = np.array([0.78, 0.6, 0.32]) * (0.75 + 0.25 * wear)[..., None]
+    albedo = albedo * (1 - inlay[..., None]) + gold * inlay[..., None]
+    albedo = albedo * (1 - 0.6 * groove[..., None])
+    albedo = albedo * (1 - runes[..., None]) + np.array([0.3, 0.2, 0.12]) * runes[..., None]
+    height = 0.35 * inlay - 0.5 * groove - 0.3 * runes + 0.05 * brushed - 0.1 * scratch
+    rough = 0.36 + 0.12 * brushed + 0.2 * scratch + 0.2 * np.clip(wear - 0.5, 0, 1)
+    rough = rough * (1 - inlay) + 0.2 * inlay
+    rough = rough * (1 - groove) + 0.75 * groove
+    save_set(name, albedo, height, rough, 5.0)
+    d = os.path.join(ROOT, name)
+    metal = 0.88 * (1 - groove) + 0.5 * groove
+    metal = metal * (1 - inlay) + 1.0 * inlay
+    cv2.imwrite(os.path.join(d, "metallic.png"), np.clip(metal * 255, 0, 255).astype(np.uint8))
+    em = cv2.GaussianBlur(runes, (0, 0), 0.8)
+    cv2.imwrite(os.path.join(d, "emission.png"), np.clip(em * 255, 0, 255).astype(np.uint8))
+    print("wrote", name, "(+metallic, emission)")
+
+
+def write_import_files():
+    """Mipmapped VRAM-compressed import settings for every texture (normal maps flagged)."""
+    for d in sorted(os.listdir(ROOT)):
+        folder = os.path.join(ROOT, d)
+        if not os.path.isdir(folder):
+            continue
+        for f in os.listdir(folder):
+            if not f.endswith(".png"):
+                continue
+            path = os.path.join(folder, f) + ".import"
+            if os.path.exists(path):
+                continue
+            nm = 1 if f == "normal.png" else 2
+            with open(path, "w") as fh:
+                fh.write(f'''[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/textures/{d}/{f}"
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map={nm}
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+process/fix_alpha_border=true
+process/size_limit=0
+detect_3d/compress_to=0
+''')
+
+
 if __name__ == "__main__":
     stone_blocks(11, "castle_wall", 8, (0.62, 0.6, 0.57), 70, 150)
     stone_blocks(12, "cathedral_stone", 6, (0.66, 0.63, 0.6), 90, 200)
@@ -200,3 +325,5 @@ if __name__ == "__main__":
     cloth(18, "cloth", (0.8, 0.78, 0.74))
     ground(19, "ash_ground", (0.42, 0.4, 0.38))
     bark(20, "bark", (0.35, 0.3, 0.26))
+    engraved_blacksteel(21, "engraved_blacksteel")
+    write_import_files()

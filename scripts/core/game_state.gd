@@ -2,7 +2,10 @@ extends Node
 ## Single source of truth for persistent player/world progress.
 ## Everything here round-trips through to_dict()/from_dict() for saving.
 
-const STARTING_ITEMS := {&"longsword": 1, &"rusted_key": 0}
+const STARTING_ITEMS := {&"longsword": 1, &"ashen_visor": 1, &"ashen_plate": 1, &"ashen_gauntlets": 1, &"ashen_greaves": 1,
+	&"vigil_helm": 1, &"vigil_cuirass": 1}
+const STARTING_ARMOR := {ItemData.ArmorSlot.HEAD: &"ashen_visor", ItemData.ArmorSlot.CHEST: &"ashen_plate",
+	ItemData.ArmorSlot.HANDS: &"ashen_gauntlets", ItemData.ArmorSlot.LEGS: &"ashen_greaves"}
 
 var attributes: Dictionary = {}
 var embers: int = 0
@@ -44,6 +47,8 @@ func new_game() -> void:
 	equipped_weapon = &"longsword"
 	weapon_upgrades = {}
 	equipped_armor = {}
+	for slot in STARTING_ARMOR:
+		equipped_armor[int(slot)] = STARTING_ARMOR[slot]
 	flask_max = 4
 	flask_charges = 4
 	flask_level = 0
@@ -148,6 +153,23 @@ func equip_armor(id: StringName) -> bool:
 		return false
 	equipped_armor[int(item.armor_slot)] = id
 	return true
+
+
+func unequip_armor(slot: int) -> void:
+	equipped_armor.erase(slot)
+
+
+## Which appearance slots the character shows, derived from equipment.
+func appearance() -> Dictionary:
+	var body := &"set_ashen"
+	var chest := DataRegistry.item(equipped_armor.get(int(ItemData.ArmorSlot.CHEST), &""))
+	if chest and chest.visual != &"":
+		body = chest.visual
+	var head := &"hood"
+	var helm := DataRegistry.item(equipped_armor.get(int(ItemData.ArmorSlot.HEAD), &""))
+	if helm and helm.visual != &"" and not has_flag(&"helmet_hidden"):
+		head = helm.visual
+	return {"body": body, "head": head}
 
 
 func set_flag(flag: StringName, value: Variant = true) -> void:

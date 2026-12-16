@@ -16,5 +16,6 @@ defense_physical = 0.0
 absorb_physical = 0.0
 absorb_fire = 0.0
 poise = 0.0
+visual = &""
 heal_amount = 0.0
 embers_value = 0

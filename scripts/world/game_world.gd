@@ -281,6 +281,7 @@ func _on_lantern_menu_closed() -> void:
 func _on_equipment_changed() -> void:
 	player.equip_weapon(GameState.equipped_weapon)
 	player.apply_stats(false)
+	player.refresh_appearance()
 
 
 # ------------------------------------------------------------------ death
