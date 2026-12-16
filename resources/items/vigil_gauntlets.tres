@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_otuxp"]
+
+[resource]
+script = ExtResource("1_otuxp")
+id = &"vigil_gauntlets"
+display_name = "Vigil Gauntlets"
+description = "Articulated steel gauntlets."
+category = 1
+rarity = 0
+max_stack = 1
+icon_color = Color(0.7, 0.7, 0.75, 1)
+armor_slot = 3
+defense_physical = 4.0
+absorb_physical = 0.03
+absorb_fire = 0.02
+poise = 3.0
+heal_amount = 0.0
+embers_value = 0

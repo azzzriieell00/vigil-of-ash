@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_oxqdy"]
+
+[resource]
+script = ExtResource("1_oxqdy")
+id = &"vigil_greaves"
+display_name = "Vigil Greaves"
+description = "Greaves and sabatons. Heavy on stairs, worse in mud."
+category = 1
+rarity = 0
+max_stack = 1
+icon_color = Color(0.7, 0.7, 0.75, 1)
+armor_slot = 4
+defense_physical = 8.0
+absorb_physical = 0.07
+absorb_fire = 0.05
+poise = 7.0
+heal_amount = 0.0
+embers_value = 0

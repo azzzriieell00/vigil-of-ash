@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_bh5l2"]
+
+[resource]
+script = ExtResource("1_bh5l2")
+id = &"keepers_remnant"
+display_name = "Keeper's Remnant"
+description = "The banked embers of a fallen keeper. Crush it to claim 450 embers."
+category = 2
+rarity = 0
+max_stack = 10
+icon_color = Color(0.95, 0.65, 0.3, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 450

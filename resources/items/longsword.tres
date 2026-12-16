@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_gpvt5"]
+[ext_resource type="Resource" path="res://resources/weapons/longsword.tres" id="2_b4ij1"]
+
+[resource]
+script = ExtResource("1_gpvt5")
+id = &"longsword"
+display_name = "Vigil Longsword"
+description = "Standard arms of the lantern-keepers. See weapon details."
+category = 0
+rarity = 0
+max_stack = 1
+icon_color = Color(0.8, 0.8, 0.85, 1)
+weapon = ExtResource("2_b4ij1")
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

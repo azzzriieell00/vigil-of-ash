@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_l2p6p"]
+
+[resource]
+script = ExtResource("1_l2p6p")
+id = &"rusted_key"
+display_name = "Rusted Chapel Key"
+description = "Opens a side door in the Nave of the Stilled Bell."
+category = 4
+rarity = 0
+max_stack = 1
+icon_color = Color(0.6, 0.45, 0.3, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

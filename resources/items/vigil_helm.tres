@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_8gsip"]
+
+[resource]
+script = ExtResource("1_8gsip")
+id = &"vigil_helm"
+display_name = "Vigil Greathelm"
+description = "Lantern-keeper's helm. The slit is narrow; keepers were taught to listen."
+category = 1
+rarity = 0
+max_stack = 1
+icon_color = Color(0.7, 0.7, 0.75, 1)
+armor_slot = 1
+defense_physical = 6.0
+absorb_physical = 0.05
+absorb_fire = 0.03
+poise = 4.0
+heal_amount = 0.0
+embers_value = 0

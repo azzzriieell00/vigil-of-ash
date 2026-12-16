@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_gkt63"]
+
+[resource]
+script = ExtResource("1_gkt63")
+id = &"ring_of_the_wick"
+display_name = "Ring of the Long Wick"
+description = "A ring of braided wick. Its wearer's breath comes slow and even. Increases stamina recovery."
+category = 1
+rarity = 2
+max_stack = 1
+icon_color = Color(0.95, 0.85, 0.55, 1)
+armor_slot = 5
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

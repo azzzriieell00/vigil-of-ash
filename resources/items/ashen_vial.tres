@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_iwo2p"]
+
+[resource]
+script = ExtResource("1_iwo2p")
+id = &"ashen_vial"
+display_name = "Ashen Vial"
+description = "Ash from the first lantern, sealed in glass. Rest at a lantern to add one charge to the Ember Flask."
+category = 3
+rarity = 2
+max_stack = 5
+icon_color = Color(0.85, 0.8, 0.7, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

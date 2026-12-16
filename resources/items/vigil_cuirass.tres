@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_ssory"]
+
+[resource]
+script = ExtResource("1_ssory")
+id = &"vigil_cuirass"
+display_name = "Vigil Cuirass"
+description = "Plate over mail, chased with a single ember sigil."
+category = 1
+rarity = 0
+max_stack = 1
+icon_color = Color(0.7, 0.7, 0.75, 1)
+armor_slot = 2
+defense_physical = 14.0
+absorb_physical = 0.12
+absorb_fire = 0.08
+poise = 12.0
+heal_amount = 0.0
+embers_value = 0

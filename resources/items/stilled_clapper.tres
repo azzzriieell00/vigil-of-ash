@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_xbj47"]
+
+[resource]
+script = ExtResource("1_xbj47")
+id = &"stilled_clapper"
+display_name = "Clapper of the Stilled Bell"
+description = "The tongue of the great bell of Oremund, torn out by its own warden.
+
+While the bell rang, the dead of the city slept. Calvaine silenced it to spare the living its terrible voice -- and the dead have walked ever since."
+category = 5
+rarity = 3
+max_stack = 1
+icon_color = Color(0.9, 0.6, 0.3, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

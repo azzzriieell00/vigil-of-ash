@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_rnm4o"]
+[ext_resource type="Resource" path="res://resources/weapons/keepers_greatsword.tres" id="2_oledf"]
+
+[resource]
+script = ExtResource("1_rnm4o")
+id = &"keepers_greatsword"
+display_name = "Greatsword of the Last Watch"
+description = "A watch-captain's greatsword."
+category = 0
+rarity = 2
+max_stack = 1
+icon_color = Color(0.7, 0.7, 0.72, 1)
+weapon = ExtResource("2_oledf")
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

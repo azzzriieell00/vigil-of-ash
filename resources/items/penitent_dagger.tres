@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_37kp6"]
+[ext_resource type="Resource" path="res://resources/weapons/penitent_dagger.tres" id="2_j0mtf"]
+
+[resource]
+script = ExtResource("1_37kp6")
+id = &"penitent_dagger"
+display_name = "Penitent's Mercy"
+description = "A narrow blade carried by penitents of the Bell."
+category = 0
+rarity = 1
+max_stack = 1
+icon_color = Color(0.75, 0.7, 0.6, 1)
+weapon = ExtResource("2_j0mtf")
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0

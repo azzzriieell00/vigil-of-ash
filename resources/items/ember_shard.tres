@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_data.gd" id="1_xvm4u"]
+
+[resource]
+script = ExtResource("1_xvm4u")
+id = &"ember_shard"
+display_name = "Ember Shard"
+description = "A sliver of a lantern that went out with its keeper still inside. Tempers a weapon at a lantern."
+category = 3
+rarity = 1
+max_stack = 20
+icon_color = Color(1, 0.55, 0.2, 1)
+armor_slot = 0
+defense_physical = 0.0
+absorb_physical = 0.0
+absorb_fire = 0.0
+poise = 0.0
+heal_amount = 0.0
+embers_value = 0
