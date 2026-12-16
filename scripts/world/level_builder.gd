@@ -741,6 +741,9 @@ func _courtyard() -> void:
 	info["lanterns"].append({"id": &"courtyard_lantern", "name": "Courtyard Lantern", "pos": Vector3(0, 0, -3), "yaw": 180.0})
 	info["enemies"].append({"id": &"court_thrall_a", "data": &"hollow_thrall", "pos": Vector3(-3, 0, -16), "yaw": 180.0,
 		"patrol": [Vector3(-3, 0, -16), Vector3(4, 0, -22), Vector3(-5, 0, -24)]})
+	# a pack of tallow hounds curled among the keepers' graves (ambush)
+	info["enemies"].append({"id": &"court_hound_a", "data": &"tallow_hound", "pos": Vector3(-9.6, 0, -11.6), "yaw": 120.0, "patrol": []})
+	info["enemies"].append({"id": &"court_hound_b", "data": &"tallow_hound", "pos": Vector3(-11.8, 0, -18.4), "yaw": 60.0, "patrol": []})
 	info["enemies"].append({"id": &"court_thrall_b", "data": &"hollow_thrall", "pos": Vector3(8.5, 0, -20.5), "yaw": 160.0, "patrol": []})
 	info["pickups"].append({"id": &"court_shard", "item": &"ember_shard", "count": 1, "pos": Vector3(-12.5, 0, -14)})
 	# the watch-captain fell on the wall walk's collapse, greatsword still in hand

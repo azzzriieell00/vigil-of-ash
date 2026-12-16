@@ -47,6 +47,29 @@ func _tour() -> void:
 	# 2. graveyard and the breach, looking west
 	_view(Vector3(-4, 0.1, -12), 60, -6, 60)
 	await _shot("02_graveyard")
+	# 2b. storm over the courtyard: rain, soaked stone, a lightning strike
+	world.weather.auto_cycle = false
+	world.weather.set_weather(WeatherController.Kind.STORM)
+	world.weather.set_outdoors(true)
+	for i in 30:
+		world.weather._process(1.0)
+	_view(Vector3(2, 0.1, -6), -10, 4)
+	world.weather.strike()
+	await _shot("02b_storm", 3)
+	await _shot("02c_rain_wet", 30)
+	world.weather.set_weather(WeatherController.Kind.ASH)
+	for i in 70:
+		world.weather._process(1.0)
+	# 2d. the protagonist, seen from the front
+	_view(Vector3(0, 0.1, -12), 180, -2, 0)
+	world.camera_rig.yaw = PI
+	await _shot("02d_protagonist", 30)
+	world.player.toggle_helmet()
+	await _shot("02e_protagonist_hood", 10)
+	world.player.toggle_helmet()
+	# 2f. tallow hounds waking among the graves
+	_view(Vector3(-5.5, 0.1, -12.5), 90, -6, 90)
+	await _shot("02f_hounds", 50)
 	# 3. combat in the courtyard: thrall engages
 	for e in world.enemies:
 		e.queue_free()
@@ -74,6 +97,9 @@ func _tour() -> void:
 	# 5. nave interior towards the altar
 	_view(Vector3(0, 0.1, -40), 0, 4)
 	await _shot("05_nave", 40)
+	# 5b. vault ribs and stained-glass shafts, looking up
+	_view(Vector3(0, 0.1, -46), 20, 32)
+	await _shot("05b_vaults", 30)
 	# 6. nave looking back, moonlight through the broken roof
 	_view(Vector3(-2, 0.1, -66), 170, 14)
 	await _shot("06_nave_reverse")

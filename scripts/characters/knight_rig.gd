@@ -429,7 +429,8 @@ func _build_tree() -> void:
 	var b2 := AnimationNodeBlend2.new()
 	b2.filter_enabled = true
 	for j in UPPER_BODY:
-		b2.set_filter_path(paths[j], true)
+		if paths.has(j):
+			b2.set_filter_path(paths[j], true)
 	bt.add_node(&"guard_blend", b2, Vector2(300, 0))
 	var ts := AnimationNodeTimeScale.new()
 	bt.add_node(&"ts", ts, Vector2(500, 0))

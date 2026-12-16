@@ -24,7 +24,8 @@ static func mitigate(raw: float, defense: float, absorption: float) -> float:
 		return 0.0
 	var ratio := raw / (raw + maxf(defense, 0.0) * DEFENSE_WEIGHT)
 	var through := lerpf(MIN_THROUGH, 1.0, ratio)
-	return raw * through * (1.0 - clampf(absorption, 0.0, 0.95))
+	# negative absorption = weakness (e.g. wax creatures and fire), capped at double damage
+	return raw * through * (1.0 - clampf(absorption, -1.0, 0.95))
 
 
 ## rating: {"physical": float, "fire": float}; defense: {"physical": float, "absorb_physical": float, "absorb_fire": float, "fire": float}

@@ -25,6 +25,8 @@ var player_position: Vector3 = Vector3.INF
 var player_yaw: float = 0.0
 var playtime: float = 0.0
 var deaths: int = 0
+## Bestiary knowledge: enemy id -> {"seen": bool, "kills": int}. Entries reveal more with kills.
+var bestiary: Dictionary = {}
 var session_active := false
 
 
@@ -61,6 +63,34 @@ func new_game() -> void:
 	player_yaw = 0.0
 	playtime = 0.0
 	deaths = 0
+	bestiary = {}
+
+
+func record_sighting(id: StringName) -> void:
+	var e: Dictionary = bestiary.get(id, {"seen": false, "kills": 0})
+	if not e["seen"]:
+		e["seen"] = true
+		bestiary[id] = e
+		var d := DataRegistry.enemy(id)
+		if d == null:
+			d = DataRegistry.boss(id)
+		if d:
+			EventBus.notification.emit("Bestiary: " + d.display_name, "New entry")
+
+
+func record_kill(id: StringName) -> void:
+	var e: Dictionary = bestiary.get(id, {"seen": true, "kills": 0})
+	e["seen"] = true
+	e["kills"] = int(e["kills"]) + 1
+	bestiary[id] = e
+
+
+## 0 unknown, 1 seen (appearance, habitat), 2 slain once (behaviour), 3 slain 3x (weakness, lore)
+func bestiary_tier(id: StringName) -> int:
+	if not bestiary.has(id):
+		return 0
+	var k := int(bestiary[id]["kills"])
+	return 3 if k >= 3 else (2 if k >= 1 else 1)
 
 
 # ---------------------------------------------------------------- derived stats
@@ -268,6 +298,7 @@ func to_dict() -> Dictionary:
 		"player": {"position": [player_position.x, player_position.y, player_position.z] if player_position != Vector3.INF else [], "yaw": player_yaw},
 		"playtime": playtime,
 		"deaths": deaths,
+		"bestiary": _sn_keys_to_str(bestiary),
 	}
 
 
@@ -309,6 +340,12 @@ func from_dict(d: Dictionary) -> void:
 	player_yaw = float(d["player"].get("yaw", 0.0))
 	playtime = float(d.get("playtime", 0.0))
 	deaths = int(d.get("deaths", 0))
+	bestiary = {}
+	var b: Variant = d.get("bestiary", {})
+	if typeof(b) == TYPE_DICTIONARY:
+		for k in b:
+			if typeof(b[k]) == TYPE_DICTIONARY:
+				bestiary[StringName(k)] = {"seen": bool(b[k].get("seen", true)), "kills": maxi(int(b[k].get("kills", 0)), 0)}
 
 
 static func _sn_keys_to_str(src: Dictionary) -> Dictionary:

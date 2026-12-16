@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(rim)
 	var weapon := &"clapper" if style == &"warden" else (&"rusted_sword" if style == &"thrall" else &"longsword")
 	for i in poses.size():
-		var rig := KnightRig.new()
+		var rig: KnightRig = CreatureRig.new() if style == &"hound" else KnightRig.new()
 		add_child(rig)
 		rig.build(style, weapon)
 		rig.position = Vector3((i - (poses.size() - 1) * 0.5) * 1.6, 0, 0)
