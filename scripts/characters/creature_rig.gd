@@ -86,18 +86,17 @@ func build(rig_style: StringName, _weapon_style: StringName) -> void:
 
 func _build_body() -> void:
 	var wax := StandardMaterial3D.new()  # waxy subsurface look: pale, soft, slightly translucent-feeling
-	wax.albedo_color = Color(0.78, 0.73, 0.62)
-	wax.roughness = 0.45
+	wax.albedo_texture = load("res://assets/textures/cloth/albedo.png")  # mottled grime breaks up the wax
+	wax.albedo_color = Color(0.5, 0.45, 0.36)
+	wax.roughness = 0.55
 	wax.normal_enabled = true
 	wax.normal_texture = load("res://assets/textures/bark/normal.png")
 	wax.normal_scale = 0.6
 	wax.uv1_triplanar = true
 	wax.uv1_scale = Vector3.ONE * 3.0
 	wax.rim_enabled = true
-	wax.rim = 0.4
-	wax.rim_tint = 0.6
-	wax.subsurf_scatter_enabled = true
-	wax.subsurf_scatter_strength = 0.5
+	wax.rim = 0.15
+	wax.rim_tint = 0.8
 	var bone := MaterialLib.textured("bark", Color(0.16, 0.12, 0.1), 4.0, 0.0, false)
 	var teeth := MaterialLib.flat(Color(0.06, 0.05, 0.04), 0.4)
 	var flame := MaterialLib.emissive(Color(1.0, 0.62, 0.22), 6.0)

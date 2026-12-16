@@ -190,6 +190,7 @@ static func curved_panel(arc_deg: float, r_top: float, r_bottom: float, h: float
 				st.set_uv(quad[idx][1])
 				st.set_normal(quad[idx][2])
 				st.add_vertex(quad[idx][0])
+	st.generate_tangents()  # the cloth shader uses a normal map: without tangents lighting is garbage
 	return st.commit()
 
 

@@ -155,7 +155,16 @@ Ring of the Long Wick near the lever. Four inscriptions carry the lore. **[built
   notifications, banners, subtitles, death screen, letterboxed cinematics, pause, settings,
   lantern menu (level up / temper), inventory with item details and weapon comparison.
 
-## 11. Not in the slice **[planned]**
+## 11. v0.3 additions **[built]**
+
+- Protagonist identity, equipment-driven appearance, signature glow and cloak physics (see CHANGELOG).
+- Tallow Hound: ambush pack predator; teaches the player to watch graves and strike backs.
+- Equip load: light (<30%) quick rolls with longer i-frames, medium, heavy (≥70%) slow tumble.
+- Weapons recoil off walls (not floors; not during hyperarmour swings) — fight in open spaces.
+- Weather: ash ↔ rain ↔ storm cycles outdoors; wet stone; lightning illuminates the courtyard.
+- Secrets: illusory wall in the nave (strike it) hides the Warden's reliquary.
+
+## 12. Not in the slice **[planned]**
 
 Bows and spellcasting, greatsword/spear/axe/hammer movesets (data types exist), visible armour
 swapping, NPCs/dialogue/quests, map, multiple endings, weather beyond ash, day/night, controller
