@@ -1,0 +1,61 @@
+; Engine configuration file.
+; Vigil of Ash -- Godot 4.4 project.
+
+config_version=5
+
+[application]
+
+config/name="Vigil of Ash"
+config/description="An original dark fantasy action RPG vertical slice."
+config/version="0.2.0"
+run/main_scene="res://scenes/main/main_menu.tscn"
+config/features=PackedStringArray("4.4", "Forward Plus")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.02, 0.02, 0.025, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+EventBus="*res://scripts/core/event_bus.gd"
+InputSetup="*res://scripts/core/input_setup.gd"
+GameState="*res://scripts/core/game_state.gd"
+Settings="*res://scripts/core/settings_manager.gd"
+SaveManager="*res://scripts/save/save_manager.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
+SceneRouter="*res://scripts/core/scene_router.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player_body"
+3d_physics/layer_3="enemy_body"
+3d_physics/layer_4="player_hurtbox"
+3d_physics/layer_5="enemy_hurtbox"
+3d_physics/layer_6="interactable"
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/physics_engine="GodotPhysics3D"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+rendering_device/fallback_to_opengl3=true
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+environment/volumetric_fog/volume_size=96
+environment/volumetric_fog/volume_depth=96
+environment/defaults/default_clear_color=Color(0.02, 0.02, 0.025, 1)
+textures/vram_compression/import_etc2_astc=true
+
+[audio]
+
+buses/default_bus_layout="res://assets/audio/default_bus_layout.tres"

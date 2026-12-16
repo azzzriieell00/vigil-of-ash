@@ -1,0 +1,34 @@
+# Godot 4 editor/import cache (regenerated on open)
+.godot/
+.import/
+# Keep *.import and *.uid files: they hold per-asset import settings and stable UIDs.
+
+# Exports / builds
+build/
+builds/
+export/
+*.pck
+*.exe
+*.x86_64
+*.zip
+!assets/**/*.zip
+
+# Test & tool output
+test-results.xml
+tools/_*.gd
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Never commit secrets
+.env
+*.env
+*.pem
+*.key
+credentials*.json
+export_credentials.cfg
