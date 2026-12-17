@@ -1,0 +1,48 @@
+{
+ "flames": [
+  {
+   "joint": "Hips",
+   "position": [
+    -0.03,
+    1.0758356227874757,
+    0.42
+   ]
+  },
+  {
+   "joint": "Spine",
+   "position": [
+    0.032,
+    1.0501647272109986,
+    0.12
+   ]
+  },
+  {
+   "joint": "Spine",
+   "position": [
+    -0.034,
+    1.0960114135742187,
+    -0.2
+   ]
+  },
+  {
+   "joint": "Chest",
+   "position": [
+    0.03,
+    1.1432416477203369,
+    -0.5
+   ]
+  },
+  {
+   "joint": "Tail3",
+   "position": [
+    0,
+    0.9521942710876465,
+    1.47
+   ]
+  }
+ ],
+ "source": "tools/blender/build_hound.py",
+ "texture_size": 2048,
+ "triangles": 28696,
+ "high_poly_triangles": 726524
+}

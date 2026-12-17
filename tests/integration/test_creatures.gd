@@ -89,3 +89,23 @@ func test_bestiary_knowledge_tiers_and_save() -> void:
 	GameState.new_game()
 	GameState.from_dict(d)
 	assert_eq(int(GameState.bestiary[&"tallow_hound"]["kills"]), 3, "bestiary survives save/load")
+
+
+func test_hound_is_sculpted_skinned_model_following_joints() -> void:
+	await spawn_world()
+	var h := spawn_enemy(&"tallow_hound", Vector3(0, 0, -12), 0.0)
+	await seconds(0.2)
+	var rig := h.rig as CreatureRig
+	assert_true(rig.skinned != null, "sculpted, skinned model mounted (not the primitive fallback)")
+	var sk := rig.skinned.skeleton
+	assert_eq(sk.get_bone_count(), CreatureRig.Q_JOINTS.size(), "one bone per gameplay joint")
+	assert_true(not rig.skinned.meshes.is_empty() and rig.skinned.meshes[0].skin != null, "mesh is skinned to the skeleton")
+	assert_gt(rig.wick_lights.size(), 3, "candle flames placed on the modelled wicks")
+	for pose in [&"bite", &"rear", &"dormant"]:
+		rig.apply_pose(pose)
+		for j: StringName in [&"Hips", &"Head", &"Jaw", &"PawR", &"FootL", &"Tail3"]:
+			var bone_pos: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(String(j))).origin
+			assert_almost(bone_pos.distance_to((rig.joints[j] as Node3D).global_position), 0.0, 0.005, "%s bone on its joint in %s" % [j, pose])
+	rig.apply_pose(&"bite")
+	var jaw_fwd: Vector3 = (rig.joints[&"Jaw"] as Node3D).transform.basis * Vector3.FORWARD
+	assert_lt(jaw_fwd.y, -0.3, "the bite opens the jaw downward, not into the skull")

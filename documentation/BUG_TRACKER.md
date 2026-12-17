@@ -30,6 +30,13 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | BUG-021 | Combat | Weaknesses impossible: absorption was clamped at 0, so negative absorption (fire weakness) did nothing | Code review while adding the hound | Clamp to −1…0.95 |
 | BUG-022 | Build | Level material fields typed `StandardMaterial3D` rejected the new weathered ShaderMaterials (whole level failed to compile) | Smoke run | Typed as `Material` |
 | BUG-023 | Tests | Two outdated test assumptions (unarmoured start; linear weak-point damage) | Full suite | Tests now compute expectations from the real data and formula |
+| BUG-024 | Pipeline | Every Cycles bake (AO, emit) came back pure black although `bake()` reported success: this Blender build has no OpenImageDenoiser and denoising is on by default. An early probe only checked that the bake *ran* | Pixel statistics on the baked maps | Denoising off in the pipeline; every bake now logs mean/std of its pixels |
+| BUG-025 | Pipeline | ID/roughness maps baked into sRGB images came back gamma-encoded, so part masks never matched | Same | Data bakes use Non-Color images; albedo converted linear→sRGB once at the end |
+| BUG-026 | Pipeline | AO blotched black over half the hound: the work-in-progress sculpt and the game mesh lie on the high-poly surface and occluded its AO rays | Baked map review | Only the high and low meshes take part in a bake; the low mesh is invisible to rays |
+| BUG-027 | Pipeline | Skull plates and brow plates snapped onto the paws ("nearest surface" from a centre at ground height) | Clay preview close-up | Plates are seeded above the surface they belong to (ray-cast heights) |
+| BUG-028 | Pipeline | Claws were flung away from the feet: the bend deformer pivots around the object origin, which was the world origin after applying transforms | Clay preview | Claws are curled analytically in local space, then placed |
+| BUG-029 | Animation | Hound "open jaw" poses rotated the jaw *up* into the skull (+X swings a forward-pointing bone upward) — invisible on the primitive body, obvious on a real jaw | Pose render of the skinned model | Jaw angles negated; integration test asserts the bite opens downward |
+| BUG-030 | Tests | Headless dummy renderer logged `material is null` when the hit-flash overlay was applied to a skinned mesh without a material override | Full suite log scan | Single-surface imported meshes get a `material_override` |
 
 ## Known issues (open)
 
@@ -42,7 +49,9 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-005 | Low | Cape can clip through legs during rolls |
 | KI-006 | Info | Rendering performance on real GPUs is unmeasured (only software rendering available while building) |
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
-| KI-009 | Medium | Protagonist and hound are still primitive-built: no sculpted anatomy, skin, hair, facial rig or muscle deformation; with the helm off there is no face (cowl over shadow) |
+| KI-009 | Medium | Protagonist, thralls, Warden and Calvaine are still primitive-built (the Tallow Hound is now a sculpted, skinned model); with the helm off there is no face (cowl over shadow) |
+| KI-013 | Low | Skinned models follow procedural joint animation (no IK foot planting, no muscle/jiggle bones yet); hind legs are modelled straight and bend at the hock |
+| KI-014 | Info | Models are procedurally sculpted by script (tools/blender), not hand-sculpted by an artist — see VISUAL_OVERHAUL_PLAN.md for what a production art team or licensed scans would add |
 | KI-010 | Low | Hound uses one hitbox at the jaw for all attacks (claw swipes lead with the head) |
 | KI-011 | Low | Breakables and the illusory wall are not part of the baked navmesh (enemies may path into crates) |
 | KI-012 | Low | No ladders, climbing, crouch or swimming yet (brief 28 D) |

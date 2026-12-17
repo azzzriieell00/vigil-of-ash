@@ -528,6 +528,11 @@ func set_fade(amount: float) -> void:
 
 func set_ember_glow(energy: float) -> void:
 	for m in ember_parts:
+		if m.material_override is ShaderMaterial:   # shader flames scale their own intensity
+			var sm := (m.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+			sm.set_shader_parameter("intensity", energy * 0.5)
+			m.material_override = sm
+			continue
 		var mat := (m.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 		mat.emission_energy_multiplier = energy
 		m.material_override = mat

@@ -2,6 +2,25 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: SemVer (0.x = pre-release).
 
+## [Unreleased] — visual overhaul (brief 30)
+### Added
+- **Asset pipeline (tools/blender):** headless Blender pipeline — anatomical masses fused by voxel
+  remesh, smoothing, sculpt layers (lumps, drip ridges, sagging pockets, pores, rib grooves, carved
+  sockets), QuadriFlow quad retopology for the game mesh, conforming bone/armour plates, high→low bakes
+  (normal, AO, part IDs, curvature, height) composited into albedo + ORM, armature whose bones are the
+  gameplay joints, distance-based skin weights with rigid parts, glTF export with Godot import settings.
+- **Tallow Hound rebuilt** as a sculpted, skinned, PBR-baked creature (≈28k-triangle game mesh from a
+  ≈730k-triangle sculpt, 2048² maps): sloping hyena back, deep narrow chest, tucked waist, rib ridges,
+  dorsal spines, charred skull plates, hollow sockets, separate jaw with a crowded grin, jointed toes
+  with hooked claws, belly drips and spine candles.
+- `SkinnedModel`: drives imported skeletons from the existing procedural joints, so animation, poses,
+  sockets and AI are unchanged; primitive body kept as an automatic fallback.
+- Flame shader for wicks (upright billboard, hot core, flicker); subsurface wax shading.
+- Visual acceptance tool `tools/creature_shots` (close / gameplay / far, ash / storm / interior,
+  animation frames, combat) and `tools/model_check.gd` (bones, skin, maps); 1 new integration test.
+### Fixed
+- BUG-024 … BUG-030 (bake pipeline, hound jaw direction, headless material error).
+
 ## [0.3.0] — 2026-12-17
 ### Added
 - **Protagonist (brief 25):** original "Ashen Vigil" armour on an engraved blacksteel PBR set (gold

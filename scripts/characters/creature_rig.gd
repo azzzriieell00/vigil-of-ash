@@ -4,7 +4,8 @@ extends KnightRig
 ## over charred bone, eyeless, with a spine of still-burning candle wicks.
 ## Same API as KnightRig (play/locomotion/time-scale/flash/fade/grip) so the shared Enemy body
 ## and AI drive it unchanged; its own skeleton, gait and poses.
-## TEMPORARY ASSET: primitive-built, no skinning or muscle deformation (see ASSET_PIPELINE.md).
+## Body: skinned, sculpted model from tools/blender/build_hound.py (SkinnedModel follows these joints).
+## If the model is missing, a primitive stand-in body is built instead (TEMPORARY fallback).
 
 const Q_JOINTS: Array[StringName] = [&"Hips", &"Spine", &"Chest", &"Neck", &"Head", &"Jaw",
 	&"ShoulderR", &"ElbowR", &"PawR", &"ShoulderL", &"ElbowL", &"PawL",
@@ -24,37 +25,41 @@ const ROOT_REST := Vector3(0, 0.82, 0.42)
 const STANCE := {&"ThighR": Vector3(18, 0, 0), &"HockR": Vector3(-38, 0, 0), &"FootR": Vector3(20, 0, 0),
 	&"ThighL": Vector3(18, 0, 0), &"HockL": Vector3(-38, 0, 0), &"FootL": Vector3(20, 0, 0),
 	&"ShoulderR": Vector3(-4, 0, 0), &"ElbowR": Vector3(6, 0, 0), &"ShoulderL": Vector3(-4, 0, 0), &"ElbowL": Vector3(6, 0, 0),
-	&"Neck": Vector3(28, 0, 0), &"Head": Vector3(-30, 0, 0), &"Tail1": Vector3(-25, 0, 0), &"Tail2": Vector3(-15, 0, 0), &"Tail3": Vector3(-10, 0, 0)}
+	&"Neck": Vector3(-12, 0, 0), &"Head": Vector3(-8, 0, 0), &"Chest": Vector3(-4, 0, 0), &"Tail1": Vector3(-25, 0, 0), &"Tail2": Vector3(-15, 0, 0), &"Tail3": Vector3(-10, 0, 0)}
 const POSES := {
 	&"crouch": {&"Hips": Vector3(0, 0, 0), &"Chest": Vector3(-6, 0, 0), &"Neck": Vector3(10, 0, 0), &"Head": Vector3(-12, 0, 0),
 		&"ThighR": Vector3(45, 0, 0), &"HockR": Vector3(-80, 0, 0), &"ThighL": Vector3(45, 0, 0), &"HockL": Vector3(-80, 0, 0),
 		&"ShoulderR": Vector3(-20, 0, 0), &"ElbowR": Vector3(40, 0, 0), &"ShoulderL": Vector3(-20, 0, 0), &"ElbowL": Vector3(40, 0, 0), &"RootPos": Vector3(0, -0.22, 0.08)},
-	&"bite_wind": {&"Chest": Vector3(8, 0, 0), &"Neck": Vector3(55, 0, 0), &"Head": Vector3(-40, 0, 0), &"Jaw": Vector3(-8, 0, 0),
+	&"bite_wind": {&"Chest": Vector3(8, 0, 0), &"Neck": Vector3(55, 0, 0), &"Head": Vector3(-40, 0, 0), &"Jaw": Vector3(8, 0, 0),
 		&"ThighR": Vector3(40, 0, 0), &"HockR": Vector3(-70, 0, 0), &"ThighL": Vector3(40, 0, 0), &"HockL": Vector3(-70, 0, 0), &"RootPos": Vector3(0, -0.12, 0.18)},
-	&"bite": {&"Chest": Vector3(-8, 0, 0), &"Neck": Vector3(5, 0, 0), &"Head": Vector3(-4, 0, 0), &"Jaw": Vector3(40, 0, 0),
+	&"bite": {&"Chest": Vector3(-8, 0, 0), &"Neck": Vector3(5, 0, 0), &"Head": Vector3(-4, 0, 0), &"Jaw": Vector3(-40, 0, 0),
 		&"ShoulderR": Vector3(35, 0, 0), &"ShoulderL": Vector3(25, 0, 0), &"ThighR": Vector3(-20, 0, 0), &"ThighL": Vector3(-10, 0, 0), &"RootPos": Vector3(0, -0.05, -0.25)},
 	&"bite_follow": {&"Chest": Vector3(-6, 0, 0), &"Neck": Vector3(10, 0, 0), &"Head": Vector3(-14, 0, 0), &"Jaw": Vector3(0, 0, 0), &"RootPos": Vector3(0, -0.06, -0.2)},
-	&"rear": {&"Spine": Vector3(28, 0, 0), &"Chest": Vector3(14, 0, 0), &"Neck": Vector3(30, 0, 0), &"Head": Vector3(-20, 0, 0), &"Jaw": Vector3(30, 0, 0),
+	&"rear": {&"Spine": Vector3(28, 0, 0), &"Chest": Vector3(14, 0, 0), &"Neck": Vector3(30, 0, 0), &"Head": Vector3(-20, 0, 0), &"Jaw": Vector3(-30, 0, 0),
 		&"ShoulderR": Vector3(95, 0, 10), &"ElbowR": Vector3(-60, 0, 0), &"ShoulderL": Vector3(85, 0, -10), &"ElbowL": Vector3(-50, 0, 0),
 		&"ThighR": Vector3(55, 0, 0), &"HockR": Vector3(-75, 0, 0), &"ThighL": Vector3(55, 0, 0), &"HockL": Vector3(-75, 0, 0), &"RootPos": Vector3(0, -0.1, 0.12)},
-	&"claw": {&"Spine": Vector3(-12, 0, 0), &"Chest": Vector3(-10, 0, 0), &"Neck": Vector3(15, 0, 0), &"Head": Vector3(-10, 0, 0), &"Jaw": Vector3(25, 0, 0),
+	&"claw": {&"Spine": Vector3(-12, 0, 0), &"Chest": Vector3(-10, 0, 0), &"Neck": Vector3(15, 0, 0), &"Head": Vector3(-10, 0, 0), &"Jaw": Vector3(-25, 0, 0),
 		&"ShoulderR": Vector3(55, 0, 0), &"ElbowR": Vector3(-10, 0, 0), &"ShoulderL": Vector3(60, 0, 0), &"ElbowL": Vector3(-5, 0, 0), &"RootPos": Vector3(0, -0.1, -0.2)},
-	&"air": {&"Spine": Vector3(6, 0, 0), &"Neck": Vector3(15, 0, 0), &"Head": Vector3(-10, 0, 0), &"Jaw": Vector3(35, 0, 0),
+	&"air": {&"Spine": Vector3(6, 0, 0), &"Neck": Vector3(15, 0, 0), &"Head": Vector3(-10, 0, 0), &"Jaw": Vector3(-35, 0, 0),
 		&"ShoulderR": Vector3(75, 0, 0), &"ShoulderL": Vector3(70, 0, 0), &"ThighR": Vector3(-60, 0, 0), &"HockR": Vector3(-10, 0, 0), &"ThighL": Vector3(-55, 0, 0), &"HockL": Vector3(-10, 0, 0),
 		&"Tail1": Vector3(5, 0, 0), &"RootPos": Vector3(0, 0.1, 0)},
 	&"hit": {&"Neck": Vector3(45, 22, 0), &"Head": Vector3(-20, 20, 15), &"Spine": Vector3(0, -10, 6), &"RootPos": Vector3(0, -0.05, 0.12)},
-	&"stagger": {&"Neck": Vector3(60, -25, 0), &"Head": Vector3(-35, -25, -20), &"Spine": Vector3(-8, 14, -10), &"Jaw": Vector3(30, 0, 0),
+	&"stagger": {&"Neck": Vector3(60, -25, 0), &"Head": Vector3(-35, -25, -20), &"Spine": Vector3(-8, 14, -10), &"Jaw": Vector3(-30, 0, 0),
 		&"ThighR": Vector3(40, 0, 0), &"HockR": Vector3(-80, 0, 0), &"RootPos": Vector3(0, -0.2, 0.2)},
-	&"dead": {&"Hips": Vector3(0, 0, 82), &"Neck": Vector3(-10, 0, 0), &"Head": Vector3(0, 0, -20), &"Jaw": Vector3(30, 0, 0),
+	&"dead": {&"Hips": Vector3(0, 0, 82), &"Neck": Vector3(-10, 0, 0), &"Head": Vector3(0, 0, -20), &"Jaw": Vector3(-30, 0, 0),
 		&"ShoulderR": Vector3(30, 0, 0), &"ShoulderL": Vector3(-20, 0, 0), &"ThighR": Vector3(30, 0, 0), &"ThighL": Vector3(-25, 0, 0), &"RootPos": Vector3(0, -0.6, 0)},
 	&"dormant": {&"Spine": Vector3(-5, 28, 0), &"Chest": Vector3(-5, 28, 0), &"Neck": Vector3(-10, 30, 0), &"Head": Vector3(-25, 20, 0),
 		&"ShoulderR": Vector3(80, 0, 0), &"ElbowR": Vector3(-150, 0, 0), &"ShoulderL": Vector3(80, 0, 0), &"ElbowL": Vector3(-150, 0, 0),
 		&"ThighR": Vector3(95, 0, 0), &"HockR": Vector3(-140, 0, 0), &"ThighL": Vector3(95, 0, 0), &"HockL": Vector3(-140, 0, 0),
 		&"Tail1": Vector3(0, 70, 0), &"Tail2": Vector3(0, 50, 0), &"Tail3": Vector3(0, 40, 0), &"RootPos": Vector3(0, -0.6, 0)},
-	&"howl": {&"Spine": Vector3(10, 0, 0), &"Neck": Vector3(75, 0, 0), &"Head": Vector3(15, 0, 0), &"Jaw": Vector3(35, 0, 0), &"RootPos": Vector3(0, -0.05, 0.05)},
+	&"howl": {&"Spine": Vector3(10, 0, 0), &"Neck": Vector3(75, 0, 0), &"Head": Vector3(15, 0, 0), &"Jaw": Vector3(-35, 0, 0), &"RootPos": Vector3(0, -0.05, 0.05)},
 }
 
+const MODELS := {&"hound": "res://assets/models/creatures/tallow_hound/tallow_hound.gltf"}
+const FLAME_SHADER := preload("res://shaders/flame.gdshader")
+
 var wick_lights: Array[Node3D] = []
+var skinned: SkinnedModel
 
 
 func build(rig_style: StringName, _weapon_style: StringName) -> void:
@@ -74,7 +79,13 @@ func build(rig_style: StringName, _weapon_style: StringName) -> void:
 	grip.name = "Grip"
 	grip.position = Vector3(0, -0.02, -0.12)
 	joints[&"Jaw"].add_child(grip)
-	_build_body()
+	var model_path: String = MODELS.get(style, "")
+	skinned = SkinnedModel.mount(self, joints, Q_LAYOUT, Q_JOINTS, model_path) if model_path != "" else null
+	if skinned:
+		_build_flames(model_path.get_basename() + ".json")
+		skinned.tune_materials(_wax_shading)
+	else:
+		_build_body()
 	_collect_meshes(self)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -82,6 +93,45 @@ func build(rig_style: StringName, _weapon_style: StringName) -> void:
 	_flash_mat.albedo_color = Color(1, 0.9, 0.8, 0.0)
 	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_apply(STANCE)
+
+
+## Candle flames on the sockets the Blender build recorded (wick tips on the spine and tail).
+func _build_flames(info_path: String) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.045, 0.1)
+	quad.center_offset = Vector3(0, 0.045, 0)
+	var info: Dictionary = {}
+	if FileAccess.file_exists(info_path):
+		info = JSON.parse_string(FileAccess.get_file_as_string(info_path))
+	var bind := {}
+	for j: StringName in Q_JOINTS:
+		var spec: Array = Q_LAYOUT[j]
+		bind[j] = (spec[1] as Vector3) + (Vector3.ZERO if spec[0] == &"" else bind[spec[0]])
+	for sock: Dictionary in info.get("flames", []):
+		var j := StringName(sock["joint"])
+		var pos := Vector3(sock["position"][0], sock["position"][1], sock["position"][2]) - (bind[j] as Vector3)
+		var flame := ShaderMaterial.new()
+		flame.shader = FLAME_SHADER
+		flame.set_shader_parameter("seed", float(wick_lights.size()) * 0.37)
+		var f := _p(j, quad, flame, pos - Vector3(0, 0.006, 0))
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wick_lights.append(f)
+		ember_parts.append(f)
+	var spine_light := OmniLight3D.new()
+	spine_light.light_color = Color(1.0, 0.6, 0.25)
+	spine_light.light_energy = 1.1
+	spine_light.omni_range = 3.0
+	spine_light.position = Vector3(0, 0.3, 0.0)
+	joints[&"Spine"].add_child(spine_light)
+
+
+## Grave-wax: light scatters under the surface and catches a soft rim.
+static func _wax_shading(m: BaseMaterial3D) -> void:
+	m.subsurf_scatter_enabled = true
+	m.subsurf_scatter_strength = 0.2
+	m.rim_enabled = true
+	m.rim = 0.08
+	m.rim_tint = 0.8
 
 
 func _build_body() -> void:
@@ -165,6 +215,8 @@ func _apply(p: Dictionary) -> void:
 	for j: StringName in joints:
 		(joints[j] as Node3D).rotation = (p.get(j, Vector3.ZERO) as Vector3) * RigAnimations.DEG
 	(joints[&"Hips"] as Node3D).position = ROOT_REST + (p.get(&"RootPos", Vector3.ZERO) as Vector3)
+	if skinned:
+		skinned.sync()
 
 
 func _anim(keys: Array, length: float, loop: bool, cubic := true) -> Animation:
@@ -205,7 +257,7 @@ func _gait(cycle: float, stride: float, flex: float, bob: float, dir: float, sid
 		p[&"HockR"] = Vector3(-38 - flex * maxf(-cos(TAU * ph) * dir, 0.0), 0, 0)
 		p[&"HockL"] = Vector3(-38 - flex * maxf(cos(TAU * ph) * dir, 0.0), 0, 0)
 		p[&"Spine"] = Vector3(sin(TAU * ph * 2.0) * 3.0, sin(TAU * ph) * 4.0, 0)
-		p[&"Head"] = Vector3(-30 + sin(TAU * ph * 2.0) * 4.0, 0, 0)
+		p[&"Head"] = Vector3(-8 + sin(TAU * ph * 2.0) * 4.0, 0, 0)
 		p[&"Tail1"] = Vector3(-25, sin(TAU * ph) * 18.0, 0)
 		p[&"Tail2"] = Vector3(-15, sin(TAU * ph - 0.8) * 22.0, 0)
 		p[&"RootPos"] = Vector3(0, -absf(sin(TAU * ph)) * bob, 0)
@@ -221,7 +273,7 @@ func _react(pose_name: StringName, length: float, hold: float) -> Animation:
 func setup_animations(attacks: Array[AttackData]) -> void:
 	library = AnimationLibrary.new()
 	var idle := _pose({})
-	var breathe := _pose({&"Chest": Vector3(3, 0, 0), &"Jaw": Vector3(6, 0, 0), &"Tail1": Vector3(-20, 10, 0), &"RootPos": Vector3(0, -0.015, 0)})
+	var breathe := _pose({&"Chest": Vector3(3, 0, 0), &"Jaw": Vector3(-6, 0, 0), &"Tail1": Vector3(-20, 10, 0), &"RootPos": Vector3(0, -0.015, 0)})
 	library.add_animation(&"idle", _anim([[0.0, idle], [1.1, breathe], [2.2, idle]], 2.2, true))
 	library.add_animation(&"walk_f", _gait(0.9, 22, 40, 0.02, 1.0, 0.0))
 	library.add_animation(&"run_f", _gait(0.5, 40, 70, 0.06, 1.0, 0.0))
