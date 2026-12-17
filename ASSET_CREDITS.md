@@ -28,6 +28,8 @@ a documented replacement path (documentation/ASSET_PIPELINE.md).
 | Level architecture and props | Modular runtime builder (`level_builder.gd`) | Temporary blockout-plus; replace with modular kit meshes |
 | 34 sound effects, 3 ambience loops | `tools/generate_audio.py`: oscillators, filtered noise, inharmonic partials (bell model) | **Placeholder** — not recorded Foley |
 | Music: exploration, boss phase 1, boss phase 2 | `tools/generate_audio.py`: synthesized pads, strings, "choir" formants, timpani | **Placeholder score** — not a composed soundtrack |
+| Trailer music and sound design | `tools/trailer_score.py`: synthesized drones, ostinato, "choir" pads, braams, booms, taiko, risers, whooshes, convolution reverb; plus the game's own placeholder SFX/ambience from the captures | **Generated, original** — not a composed or recorded trailer score |
+| Trailer title cards | `tools/trailer_edit.py` with Cinzel (OFL) and procedurally drawn embers | Original |
 | Voice acting | — | **None exists.** Boss lines are subtitles only. Nothing here should be presented as voice acting. |
 | Narrative, item and inscription text | Written for this project | Original |
 

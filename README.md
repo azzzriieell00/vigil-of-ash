@@ -89,6 +89,15 @@ python3 tools/generate_audio.py         # numpy, scipy
 godot --headless --path . --script res://tools/generate_data.gd   # rewrites resources/*.tres
 ```
 
+Trailer (needs a GPU or software Vulkan; ffmpeg; Python with numpy, scipy, opencv, Pillow):
+
+```bash
+xvfb-run godot --path . --resolution 1280x720 --fixed-fps 30 \
+    --write-movie /tmp/trailer/A/f.png res://tools/trailer_capture.tscn -- lantern,towers,nave,bell
+# ...more batches (B, C, ...) for the other shots, then:
+python3 tools/trailer_edit.py           # -> /tmp/trailer/edit/vigil_of_ash_trailer.mp4
+```
+
 ## Documentation
 
 [Game design](GAME_DESIGN_DOCUMENT.md) · [Architecture](PROJECT_ARCHITECTURE.md) ·

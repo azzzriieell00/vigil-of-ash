@@ -22,9 +22,9 @@ xvfb-run godot --path . --resolution 1280x720 res://tools/screenshot_tour.tscn -
 | Integration: AI sight/engage, walls block sight, hearing, AI lands hits, attack tokens, boss phases + phase-2 moveset, boss rewards, intro cinematic + reset on death, death/respawn/remnant, lantern rest + level up, pickup + equip, save/continue in world | 12 | pass |
 | Integration (v0.3): protagonist armour/appearance swaps, helmet toggle persistence, cloak secondary motion, charging glow + light | 5 | pass |
 | Integration (v0.3): weathered tagged materials, crate debris + cleanup, illusory wall → walk into reliquary, blade recoil off walls, surface footsteps, equip-load rolls, rain/wetness/lightning/photosensitivity | 7 | pass |
-| Integration (v0.3): hound rig + moveset hits, back weak point, ambush wake + hunt, noise wakes pack, bestiary tiers + save | 5 | pass |
+| Integration (v0.3): hound rig + moveset hits, back weak point, ambush wake + hunt, noise wakes pack, bestiary tiers + save; only drawn blades leave trails | 6 | pass |
 | Integration (visual overhaul): sculpted hound and thrall mount as skinned models; every bone stays on its gameplay joint across extreme poses; hound jaw opens downward; thrall keeps ember eyes and weapon grip | 2 | pass |
-| **Total** | **75** (821 assertions) | **75 pass, 0 fail**; zero runtime script errors in the log |
+| **Total** | **76** (823 assertions) | **76 pass, 0 fail**; zero runtime script errors in the log (expected engine lines: one JSON parse error from the deliberate corrupt-save test, then recovery from backup; exit-leak warnings, KI-016) |
 
 **Performance (CPU, headless):** 1.25 ms per simulated frame (v0.3; was 0.83 ms in v0.2) over 2,400 frames with all enemies,
 AI, AnimationTrees, physics and navigation running (budget 8 ms). Level build + startup ≈ 1.1 s.

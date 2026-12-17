@@ -33,7 +33,12 @@ func _ready() -> void:
 	_mesh(CylinderMesh.new(), iron, Vector3(0, 1.58, 0), Vector3.ONE, func(m): m.top_radius = 0.04; m.bottom_radius = 0.24; m.height = 0.14)
 	_mesh(CylinderMesh.new(), iron, Vector3(0, 1.0, 0), Vector3.ONE, func(m): m.top_radius = 0.24; m.bottom_radius = 0.24; m.height = 0.04)
 	_mesh(TorusMesh.new(), iron, Vector3(0, 1.72, 0), Vector3(0.08, 0.08, 0.08), func(_m): pass).rotation_degrees.x = 90
-	_flame = _mesh(SphereMesh.new(), MaterialLib.emissive(Color(1.0, 0.62, 0.25), 6.0), Vector3(0, 1.22, 0), Vector3(1, 1.6, 1), func(m): m.radius = 0.09; m.height = 0.18)
+	var flame_mat := ShaderMaterial.new()
+	flame_mat.shader = preload("res://shaders/flame.gdshader")
+	flame_mat.set_shader_parameter("intensity", 3.6)
+	flame_mat.set_shader_parameter("seed", 0.61)
+	_flame = _mesh(QuadMesh.new(), flame_mat, Vector3(0, 1.03, 0), Vector3.ONE, func(m): m.size = Vector2(0.17, 0.36); m.center_offset = Vector3(0, 0.17, 0))
+	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.62, 0.32)
 	_light.omni_range = 9.0
@@ -84,7 +89,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if is_lit():
 		_light.light_energy = 2.2 + sin(_t * 9.0) * 0.15 + sin(_t * 23.0) * 0.1
-		_flame.scale = Vector3(1, 1.6 + sin(_t * 12.0) * 0.12, 1)
+		_flame.scale = Vector3(1, 1.0 + sin(_t * 12.0) * 0.05, 1)
 
 
 func prompt() -> String:

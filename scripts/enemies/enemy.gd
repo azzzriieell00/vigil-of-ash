@@ -329,7 +329,10 @@ func _attack(delta: float) -> void:
 		if not hitbox.is_active():
 			hitbox.activate(a)
 			AudioManager.play_3d(a.swing_sound, global_position + Vector3.UP * data.model_scale, 0.0)
-			VFX.trail_on(rig, (data.weapon.blade_length if data.weapon else 0.9))
+			# Only drawn blades leave a trail: a bite (hound_jaws has no mesh) would otherwise trace a
+			# phantom blade in the air ahead of the jaw.
+			if data.weapon and data.weapon.mesh_style != &"":
+				VFX.trail_on(rig, data.weapon.blade_length)
 		if not _effect_fired and a.spawn_effect != &"" and t >= a.startup + a.active * 0.5:
 			_effect_fired = true
 			_spawn_attack_effect(a)

@@ -23,9 +23,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 - Flame shader for wicks (upright billboard, hot core, flicker); subsurface wax shading.
 - Visual acceptance tool `tools/creature_shots` (close / gameplay / far, ash / storm / interior,
   animation frames, combat) and `tools/model_check.gd` (bones, skin, maps); 2 new integration tests (75).
+- **Trailer tools:** `tools/trailer_capture` films scripted shots of real gameplay with Godot's Movie
+  Maker (frame-exact, HUD hidden); `tools/trailer_edit.py` cuts them to an edit list with grading,
+  2.35:1 letterbox, grain, punch-ins, chromatic aberration, flash cuts and ember title cards;
+  `tools/trailer_score.py` synthesises an original score (drones, choir pads, ostinato, braams, taiko,
+  risers, the bell) mixed with the game's own sound and mastered to −14 LUFS behind a peak limiter.
+  First trailer: 68 s, 1280×720, 30 fps.
+- Lantern flames use the flame shader (upright billboard) instead of an emissive sphere.
+- 1 new integration test (76).
 ### Fixed
 - BUG-024 … BUG-035 (bake pipeline, re-import of rebuilt models, garment weights, retopo seams,
   solidify spikes, hound jaw direction, headless material error, near-black albedos).
+- BUG-036 hound bites drew a phantom blade trail; BUG-037 sword trails read as flat white sheets.
 
 ## [0.3.0] — 2026-12-17
 ### Added

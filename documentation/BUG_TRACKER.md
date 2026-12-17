@@ -42,6 +42,8 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | BUG-033 | Pipeline | Dark seam/holes down the centre of garments: symmetric QuadriFlow output is two unwelded halves, which split when shells are pushed out | Clay preview | Weld after retopology; humanoid retopo without forced symmetry |
 | BUG-034 | Pipeline | Long spikes shot out of shells at folded corners (Solidify "even thickness") | Clay preview | Even offset off, thickness clamp, dangling faces removed before thickening |
 | BUG-035 | Visual | Thrall read as a black silhouette away from the player: near-black albedos under weak fill light | Acceptance captures | Albedos moved into a plausible PBR range; global fill/SSAO balance is part of the atmosphere pass (KI-015) |
+| BUG-036 | VFX | Tallow Hound bites drew a phantom sword trail: `hound_jaws` has no blade mesh, yet every enemy attack started a 0.55 m ribbon ahead of the jaw (a pale wedge in front of the lunge) | Trailer capture review | Only weapons with a drawn mesh (`mesh_style` set) start a trail; regression test `test_only_drawn_blades_leave_trails` |
+| BUG-037 | VFX | Sword trails read as flat white polygons up close: the ribbon was filled uniformly from hilt to tip | Trailer capture review | The trail is a swipe: transparent at the hilt edge, brightest along the tip's path, fading with age (11 samples, warmer, lower alpha) |
 
 ## Known issues (open)
 
@@ -56,6 +58,7 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
 | KI-009 | Medium | Protagonist, Warden and Calvaine are still primitive-built (Tallow Hound and Hollow Thrall are now sculpted, skinned models); with the helm off there is no face (cowl over shadow) |
 | KI-013 | Low | Skinned models follow procedural joint animation (no IK foot planting, no muscle/jiggle bones yet); hind legs are modelled straight and bend at the hock |
+| KI-016 | Low | The test runner and the trailer-capture tool print "ObjectDB instances leaked at exit" / "N resources still in use at exit" when they quit with a world loaded (seen since v0.3); the exported game's headless run does not. Not yet traced with --verbose |
 | KI-015 | Medium | Level fill light is weak and SSAO strong: dark-clad characters away from the player's ember light read as silhouettes (atmosphere pass) |
 | KI-014 | Info | Models are procedurally sculpted by script (tools/blender), not hand-sculpted by an artist — see VISUAL_OVERHAUL_PLAN.md for what a production art team or licensed scans would add |
 | KI-010 | Low | Hound uses one hitbox at the jaw for all attacks (claw swipes lead with the head) |

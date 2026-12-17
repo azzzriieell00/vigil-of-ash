@@ -17,6 +17,20 @@ func test_hound_rig_and_moveset() -> void:
 	assert_lt(player.health.current, hp, "bite connects")
 
 
+func test_only_drawn_blades_leave_trails() -> void:
+	# BUG-036: the hound's bite (hound_jaws, no blade mesh) traced a phantom sword ribbon ahead of its jaw.
+	await spawn_world()
+	place_player(Vector3(0, 0.1, -9), 0)
+	var h := spawn_enemy(&"tallow_hound", Vector3(4, 0, -11.2), 180.0)
+	var t := spawn_enemy(&"hollow_thrall", Vector3(-4, 0, -11.2), 180.0)
+	await seconds(0.4)
+	h.start_attack(h.attack_by_id(&"hd_snap"))
+	t.start_attack(t.attack_by_id(&"th_slash"))
+	await seconds(1.0)
+	assert_false(h.rig.grip.has_node("SwordTrail"), "a bite leaves no blade trail")
+	assert_true(t.rig.grip.has_node("SwordTrail"), "the thrall's drawn sword still does")
+
+
 func test_weak_point_on_the_back() -> void:
 	await spawn_world()
 	place_player(Vector3(0, 0.1, -9), 0)
