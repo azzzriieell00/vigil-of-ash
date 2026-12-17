@@ -83,7 +83,7 @@ func _run() -> void:
 	print("\n==== %d tests, %d failed, %d assertions, %.1fs ====" % [total, failed, asserts, secs])
 	if _junit != "":
 		_write_junit(cases, secs)
-	get_tree().quit(1 if failed > 0 else 0)
+	AudioManager.quit_game(1 if failed > 0 else 0)
 
 
 func _write_junit(cases: Array, secs: float) -> void:

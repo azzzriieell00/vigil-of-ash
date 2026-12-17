@@ -81,4 +81,4 @@ func _quit_to_menu() -> void:
 
 func _quit_game() -> void:
 	SaveManager.save_game()
-	get_tree().quit()
+	AudioManager.quit_game()

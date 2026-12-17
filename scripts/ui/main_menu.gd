@@ -105,7 +105,7 @@ func _build_ui() -> void:
 	_menu.add_child(UITheme.button("New Game", _new_game_pressed))
 	_menu.add_child(UITheme.button("Settings", func(): _menu.visible = false; _settings.visible = true; _settings.focus_first()))
 	_menu.add_child(UITheme.button("Credits", func(): _menu.visible = false; _credits.visible = true))
-	_menu.add_child(UITheme.button("Quit", func(): get_tree().quit()))
+	_menu.add_child(UITheme.button("Quit", func(): AudioManager.quit_game()))
 	var ver := UITheme.label("v%s  ·  vertical slice  ·  Godot %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"]], 16, UITheme.TEXT_DIM)
 	ver.anchor_top = 1.0
 	ver.anchor_bottom = 1.0

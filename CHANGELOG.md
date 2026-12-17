@@ -30,11 +30,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   risers, the bell) mixed with the game's own sound and mastered to −14 LUFS behind a peak limiter.
   First trailer: 68 s, 1280×720, 30 fps.
 - Lantern flames use the flame shader (upright billboard) instead of an emissive sphere.
-- 1 new integration test (76).
+- 2 new integration tests (77).
 ### Fixed
 - BUG-024 … BUG-035 (bake pipeline, re-import of rebuilt models, garment weights, retopo seams,
   solidify spikes, hound jaw direction, headless material error, near-black albedos).
 - BUG-036 hound bites drew a phantom blade trail; BUG-037 sword trails read as flat white sheets.
+- BUG-038 quitting with sound playing reported leaked audio playbacks; Quit and window close now
+  release all sound first (`AudioManager.quit_game()`, check: `tools/quit_check`).
 
 ## [0.3.0] — 2026-12-17
 ### Added

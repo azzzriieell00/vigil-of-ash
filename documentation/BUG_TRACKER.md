@@ -44,6 +44,7 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | BUG-035 | Visual | Thrall read as a black silhouette away from the player: near-black albedos under weak fill light | Acceptance captures | Albedos moved into a plausible PBR range; global fill/SSAO balance is part of the atmosphere pass (KI-015) |
 | BUG-036 | VFX | Tallow Hound bites drew a phantom sword trail: `hound_jaws` has no blade mesh, yet every enemy attack started a 0.55 m ribbon ahead of the jaw (a pale wedge in front of the lunge) | Trailer capture review | Only weapons with a drawn mesh (`mesh_style` set) start a trail; regression test `test_only_drawn_blades_leave_trails` |
 | BUG-037 | VFX | Sword trails read as flat white polygons up close: the ribbon was filled uniformly from hilt to tip | Trailer capture review | The trail is a swipe: transparent at the hilt edge, brightest along the tip's path, fading with age (11 samples, warmer, lower alpha) |
+| BUG-038 | Audio | Quitting while ambience loops and music were playing left their playbacks registered with the AudioServer: "ObjectDB instances leaked" and "3 resources still in use" at every exit (earlier filed as engine noise, KI-008) | Release check with `--verbose` | `AudioManager.quit_game()` stops every player, blocks new sounds and lets the audio thread release them before quitting; Quit buttons and window close use it; test `test_silence_all_stops_every_player` |
 
 ## Known issues (open)
 
@@ -58,10 +59,9 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
 | KI-009 | Medium | Protagonist, Warden and Calvaine are still primitive-built (Tallow Hound and Hollow Thrall are now sculpted, skinned models); with the helm off there is no face (cowl over shadow) |
 | KI-013 | Low | Skinned models follow procedural joint animation (no IK foot planting, no muscle/jiggle bones yet); hind legs are modelled straight and bend at the hock |
-| KI-016 | Low | The test runner and the trailer-capture tool print "ObjectDB instances leaked at exit" / "N resources still in use at exit" when they quit with a world loaded (seen since v0.3); the exported game's headless run does not. Not yet traced with --verbose |
 | KI-015 | Medium | Level fill light is weak and SSAO strong: dark-clad characters away from the player's ember light read as silhouettes (atmosphere pass) |
 | KI-014 | Info | Models are procedurally sculpted by script (tools/blender), not hand-sculpted by an artist — see VISUAL_OVERHAUL_PLAN.md for what a production art team or licensed scans would add |
 | KI-010 | Low | Hound uses one hitbox at the jaw for all attacks (claw swipes lead with the head) |
 | KI-011 | Low | Breakables and the illusory wall are not part of the baked navmesh (enemies may path into crates) |
 | KI-012 | Low | No ladders, climbing, crouch or swimming yet (brief 28 D) |
-| KI-008 | Info | Exit-time leak reports in headless runs: inspected with `--verbose`, they are audio playbacks held by the dummy audio driver and pending timers at quit (static caches are now cleared on exit) |
+| KI-008 | Info | Exit-time leak reports from headless *tools*: the game's own exits (Quit buttons, window close) release all sound first and exit clean (BUG-038, `tools/quit_check`). The test runner still reports, at its exit, the last test world's sound playback and SceneTreeTimers/Tweens pending at quit; runs ended with `--quit-after` bypass the game's quit path and report the running loops. Inspected with `--verbose` |

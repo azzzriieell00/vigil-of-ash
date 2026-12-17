@@ -17,10 +17,13 @@ var _music_current: AudioStreamPlayer
 var _music_track: StringName = &""
 var _ambience: Dictionary = {}
 var _sfx_bus := &"SFX"
+var _quitting := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Closing the window goes through quit_game() too, so sound is released before the tree is torn down.
+	get_tree().auto_accept_quit = false
 	for i in POOL_3D:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = _sfx_bus
@@ -66,7 +69,7 @@ func stream(key: StringName) -> AudioStream:
 
 func play_3d(key: StringName, at: Vector3, volume_db := 0.0, pitch_var := 0.08) -> void:
 	var s := stream(key)
-	if s == null:
+	if s == null or _quitting:
 		return
 	var p := _free_player_3d()
 	p.stream = s
@@ -78,7 +81,7 @@ func play_3d(key: StringName, at: Vector3, volume_db := 0.0, pitch_var := 0.08) 
 
 func play_2d(key: StringName, volume_db := 0.0) -> void:
 	var s := stream(key)
-	if s == null:
+	if s == null or _quitting:
 		return
 	for p in _pool2d:
 		if not p.playing:
@@ -103,7 +106,7 @@ func _free_player_3d() -> AudioStreamPlayer3D:
 
 
 func play_music(track: StringName, fade := 2.0) -> void:
-	if track == _music_track:
+	if track == _music_track or _quitting:
 		return
 	_music_track = track
 	var next := _music_b if _music_current == _music_a else _music_a
@@ -128,6 +131,8 @@ func current_music() -> StringName:
 
 
 func set_ambience(key: StringName, volume_db: float, fade := 2.0) -> void:
+	if _quitting:
+		return
 	var p: AudioStreamPlayer = _ambience.get(key)
 	if p == null:
 		var path := "res://assets/audio/ambience/%s.wav" % key
@@ -151,7 +156,7 @@ func stop_all_ambience(fade := 1.0) -> void:
 ## Attach a looping positional emitter (fires, wind gaps) to a node.
 func attach_loop(parent: Node3D, key: StringName, volume_db := -6.0, max_distance := 18.0) -> AudioStreamPlayer3D:
 	var path := "res://assets/audio/ambience/%s.wav" % key
-	if not ResourceLoader.exists(path):
+	if _quitting or not ResourceLoader.exists(path):
 		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = load(path)
@@ -162,3 +167,33 @@ func attach_loop(parent: Node3D, key: StringName, volume_db := -6.0, max_distanc
 	p.autoplay = true
 	parent.add_child(p)
 	return p
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+
+## Quit the game cleanly. Players still running when the tree is torn down keep their playbacks
+## registered with the AudioServer, and Godot reports them at exit as leaked instances and
+## "resources still in use" (BUG-038). So every player is stopped, no new sound may start, and
+## the audio thread gets a moment to release them before the tree quits.
+func quit_game(exit_code := 0) -> void:
+	if _quitting:
+		return
+	_quitting = true
+	silence_all()
+	await get_tree().create_timer(0.25, true, false, true).timeout
+	get_tree().quit(exit_code)
+
+
+## Stop every audio player in the tree (pools, music, ambience beds, attached loops).
+func silence_all() -> void:
+	var root := get_tree().root
+	for type in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for p in root.find_children("*", type, true, false):
+			p.stop()
+
+
+func is_quitting() -> bool:
+	return _quitting

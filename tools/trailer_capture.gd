@@ -170,7 +170,7 @@ func _run() -> void:
 	f.store_string(JSON.stringify(shots, " "))
 	f.close()
 	print("TRAILER CAPTURE DONE ", shots.size(), " shots")
-	get_tree().quit()
+	AudioManager.quit_game()
 
 
 # ------------------------------------------------------------------ act 1: the silent city

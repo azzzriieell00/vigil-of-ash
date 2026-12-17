@@ -13,8 +13,8 @@ LOG="$(mktemp)"
 "$GODOT" --headless --path . res://tests/test_runner.tscn -- --junit=test-results.xml 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}
 # Known-benign engine noise in headless CI. The exit-time leak reports were inspected with
-# --verbose: they are AudioStreamPlayback objects held by the dummy audio driver and pending
-# SceneTreeTimers at the instant of quit -- engine shutdown, not game-logic leaks (KI-008).
+# --verbose: the last test world's sound playback and SceneTreeTimers/Tweens still pending at the
+# instant the runner quits (KI-008). The game's own quit path exits clean (BUG-038, tools/quit_check).
 errors="$(grep -E 'SCRIPT ERROR|^ERROR:' "$LOG" \
   | grep -vE 'resources still in use at exit|ObjectDB instances leaked|Condition "status < 0" is true. Returning: ERR_CANT_OPEN|Parse JSON failed|Pages in use exist at exit' || true)"
 if [ -n "$errors" ]; then

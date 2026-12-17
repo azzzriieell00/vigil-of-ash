@@ -11,6 +11,23 @@ func _breakable_near(pos: Vector3) -> Breakable:
 	return best
 
 
+func test_silence_all_stops_every_player() -> void:
+	# BUG-038: players still running at shutdown leaked their playbacks; quit_game() stops them first.
+	await spawn_world()
+	await seconds(0.5)
+	var running := func() -> int:
+		var n := 0
+		for type in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+			for p in get_tree().root.find_children("*", type, true, false):
+				if p.playing:
+					n += 1
+		return n
+	assert_gt(running.call(), 0, "the level has sound running (loops, music)")
+	AudioManager.silence_all()
+	assert_eq(running.call(), 0, "every player is stopped")
+	assert_false(AudioManager.is_quitting(), "silencing alone does not start a quit")
+
+
 func test_level_uses_weathered_tagged_materials() -> void:
 	await spawn_world()
 	assert_gt(MaterialLib.weathered_materials.size(), 6, "weathered materials created")
