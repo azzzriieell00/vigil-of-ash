@@ -109,3 +109,20 @@ func test_hound_is_sculpted_skinned_model_following_joints() -> void:
 	rig.apply_pose(&"bite")
 	var jaw_fwd: Vector3 = (rig.joints[&"Jaw"] as Node3D).transform.basis * Vector3.FORWARD
 	assert_lt(jaw_fwd.y, -0.3, "the bite opens the jaw downward, not into the skull")
+
+
+func test_thrall_is_sculpted_skinned_model_following_joints() -> void:
+	await spawn_world()
+	var t := spawn_enemy(&"hollow_thrall", Vector3(0, 0, -12), 0.0)
+	await seconds(0.2)
+	var rig := t.rig
+	assert_true(rig.skinned != null, "sculpted, skinned thrall mounted (not the primitive fallback)")
+	var sk := rig.skinned.skeleton
+	assert_eq(sk.get_bone_count(), RigPoses.JOINTS.size(), "one bone per humanoid joint")
+	assert_eq(rig.ember_parts.size(), 2, "two ember eyes in the hood")
+	assert_true(rig.weapon_model != null and rig.grip.is_ancestor_of(rig.weapon_model), "weapon still held at the grip")
+	for pose in [&"idle", &"heavy_strike", &"guard"]:
+		rig.apply_pose(pose)
+		for j: StringName in [&"Hips", &"Head", &"HandR", &"HandL", &"FootR", &"KneeL"]:
+			var bone_pos: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(String(j))).origin
+			assert_almost(bone_pos.distance_to((rig.joints[j] as Node3D).global_position), 0.0, 0.005, "%s bone on its joint in %s" % [j, pose])

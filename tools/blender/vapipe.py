@@ -14,7 +14,7 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, noise
 
 
 def G(x, y, z):
@@ -228,6 +228,13 @@ def retopo(ob, target_faces, symmetric=True):
                                      use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=False)
     if len(low.data.polygons) == before:
         raise RuntimeError("QuadriFlow did not run (mesh must be manifold)")
+    # symmetric QuadriFlow output comes as two unwelded halves: weld them on the mirror plane
+    bm = bmesh.new()
+    bm.from_mesh(low.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(low.data)
+    bm.free()
     sw = low.modifiers.new("Wrap", 'SHRINKWRAP')
     sw.target = ob
     sw.wrap_method = 'NEAREST_SURFACEPOINT'
@@ -271,7 +278,8 @@ def plate(name, target, center, radii, thickness=0.004, offset=0.0012, res=16):
     so = ob.modifiers.new("Thick", 'SOLIDIFY')
     so.thickness = thickness
     so.offset = 1.0
-    so.use_even_offset = True
+    so.use_quality_normals = True
+    so.thickness_clamp = 1.0
     apply_all(ob)
     return ob
 
@@ -279,6 +287,41 @@ def plate(name, target, center, radii, thickness=0.004, offset=0.0012, res=16):
 def surface_dent(ob, center, radius, depth):
     """Carve a hollow (eye socket, wound) into a sculpt: pushes vertices toward the inside."""
     sculpt_push(ob, center, radius, depth)
+
+
+def shell(src, name, keep, offset, thickness, smooth_iter=0):
+    """Garment / armour layer lifted off a body: faces whose centre passes keep(p) (Godot space) are
+    copied, pushed out along the normals by `offset`, optionally relaxed, and given `thickness`
+    inward (so the inner face stays outside the body)."""
+    ob = duplicate(src, name)
+    clear_groups(ob)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(to_godot(f.calc_center_median()))], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # faces hanging on by one vertex fold back on themselves and spike when thickened
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if sum(1 for e in f.edges if e.is_boundary) >= 3], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * offset
+    bm.to_mesh(ob.data)
+    bm.free()
+    if smooth_iter:
+        smooth(ob, 0.5, smooth_iter)
+    so = ob.modifiers.new("Thick", 'SOLIDIFY')
+    so.thickness = thickness
+    so.offset = -1.0
+    so.use_even_offset = False       # "even" thickness spikes at folded/degenerate corners
+    so.use_quality_normals = True
+    so.thickness_clamp = 1.0
+    apply_all(ob)
+    return ob
+
+
+def rag(p, scale=18.0, amp=1.0):
+    """Perlin noise in -1..1 at a Godot-space point (ragged hems, holes, strips)."""
+    return noise.noise(Vector((p.x, p.y, p.z)) * scale) * amp
 
 
 def mask(ob, name, fn):
@@ -368,9 +411,20 @@ def _seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def distance_weights(ob, layout, tails, power=5.0, max_influences=3, exclude=(), side_x=0.03):
+def vertex_parts(ob):
+    """Part name per vertex (from the part_* materials) -- capture before the bake replaces materials."""
+    names = [sl.material.name.replace("part_", "") if sl.material else "" for sl in ob.material_slots]
+    out = [""] * len(ob.data.vertices)
+    for poly in ob.data.polygons:
+        for vi in poly.vertices:
+            out[vi] = names[poly.material_index]
+    return out
+
+
+def distance_weights(ob, layout, tails, power=5.0, max_influences=3, exclude=(), side_x=0.03, allow=None, vparts=None):
     """Smooth skin weights from distance to bone segments (head -> tail, Godot space).
-    Side-aware: an R bone never influences a vertex on the left and vice versa.
+    Side-aware: an R bone never influences a vertex on the left and vice versa. allow(joint, pos,
+    part) can forbid bones per part/region (a skirt must not follow the hands hanging beside it).
     Vertices already in a group (rigid parts) are left untouched."""
     segs = {j: (Vector(layout[j][1]), Vector(tails[j])) for j in layout if j not in exclude}
     groups = {g.name: g for g in ob.vertex_groups}
@@ -387,6 +441,8 @@ def distance_weights(ob, layout, tails, power=5.0, max_influences=3, exclude=(),
             if j.endswith('R') and p.x < -side_x:
                 continue
             if j.endswith('L') and p.x > side_x:
+                continue
+            if allow and not allow(j, p, vparts[v.index] if vparts else ""):
                 continue
             cands.append((1.0 / (_seg_dist(p, a, b) ** power + 1e-9), j))
         cands.sort(reverse=True)
@@ -456,6 +512,127 @@ def bake(high, low, img, kind, samples=1, cage=0.03, ray=0.08, ao_distance=0.3):
     a = px(img)
     print(f"VAPIPE bake {kind:7s} {img.name:24s} mean={a[..., :3].mean():.3f} std={a[..., :3].std():.3f}")
     return a
+
+
+# ---- procedural surface detail baked into the normal map (bump on the high-poly materials)
+def _bump_tree(mat, kind):
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    if kind is None:
+        return
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    bump = nt.nodes.new("ShaderNodeBump")
+    if kind == "weave":       # coarse cloth weave: two crossed fine wave bands + slub noise
+        a = nt.nodes.new("ShaderNodeTexWave"); a.wave_type = 'BANDS'; a.bands_direction = 'X'; a.inputs["Scale"].default_value = 160
+        b = nt.nodes.new("ShaderNodeTexWave"); b.wave_type = 'BANDS'; b.bands_direction = 'Z'; b.inputs["Scale"].default_value = 160
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 30
+        for t in (a, b, n):
+            nt.links.new(tc.outputs["Object"], t.inputs["Vector"])
+        m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = 'MAXIMUM'
+        nt.links.new(a.outputs["Fac"], m1.inputs[0]); nt.links.new(b.outputs["Fac"], m1.inputs[1])
+        m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = 'MULTIPLY_ADD'; m2.inputs[2].default_value = 0.0
+        nt.links.new(m1.outputs[0], m2.inputs[0]); nt.links.new(n.outputs["Fac"], m2.inputs[1])
+        h, strength, dist = m2.outputs[0], 0.35, 0.002
+    elif kind == "pits":      # corrosion pitting on iron
+        v = nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 90
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 12; n.inputs["Detail"].default_value = 8
+        nt.links.new(tc.outputs["Object"], v.inputs["Vector"]); nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+        m = nt.nodes.new("ShaderNodeMath"); m.operation = 'MULTIPLY'
+        nt.links.new(v.outputs["Distance"], m.inputs[0]); nt.links.new(n.outputs["Fac"], m.inputs[1])
+        h, strength, dist = m.outputs[0], 0.6, 0.0015
+    elif kind == "grain":     # leather grain
+        v = nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 140
+        nt.links.new(tc.outputs["Object"], v.inputs["Vector"])
+        h, strength, dist = v.outputs["Distance"], 0.3, 0.001
+    else:                     # "skin": fine stretched wrinkles
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (60, 60, 14)
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Detail"].default_value = 6
+        nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+        h, strength, dist = n.outputs["Fac"], 0.4, 0.0012
+    bump.inputs["Strength"].default_value = strength
+    bump.inputs["Distance"].default_value = dist
+    nt.links.new(h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def set_detail(high, kinds):
+    """kinds: part name -> weave | pits | grain | skin | None. Must run before the NORMAL bake."""
+    for slot in high.material_slots:
+        part = slot.material.name.replace("part_", "")
+        _bump_tree(slot.material, kinds.get(part))
+
+
+def position_emit(nodes, links, color_in, part_name):
+    """Object position mapped to colour: x,y in -1.5..1.5 and height 0..2 (Godot axes) -> 0..1."""
+    tc = nodes.new("ShaderNodeTexCoord")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    comb = nodes.new("ShaderNodeCombineColor")
+    for axis, ch, lo, hi in (("X", "Red", -1.5, 1.5), ("Z", "Green", 0.0, 2.0), ("Y", "Blue", -1.5, 1.5)):
+        r = nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value = lo
+        r.inputs["From Max"].default_value = hi
+        links.new(sep.outputs[axis], r.inputs["Value"])
+        links.new(r.outputs["Result"], comb.inputs[ch])
+    links.new(comb.outputs["Color"], color_in)
+
+
+def curvature_noise_emit(nodes, links, color_in, part_name):
+    geo = nodes.new("ShaderNodeNewGeometry")
+    rng = nodes.new("ShaderNodeMapRange")
+    rng.inputs["From Min"].default_value = 0.44
+    rng.inputs["From Max"].default_value = 0.56
+    links.new(geo.outputs["Pointiness"], rng.inputs["Value"])
+    tc = nodes.new("ShaderNodeTexCoord")
+    n1 = nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 4.0; n1.inputs["Detail"].default_value = 6
+    n2 = nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 40.0
+    links.new(tc.outputs["Object"], n1.inputs["Vector"]); links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    comb = nodes.new("ShaderNodeCombineColor")
+    links.new(rng.outputs["Result"], comb.inputs["Red"])
+    links.new(n1.outputs["Fac"], comb.inputs["Green"])
+    links.new(n2.outputs["Fac"], comb.inputs["Blue"])
+    links.new(comb.outputs["Color"], color_in)
+
+
+def bake_set(high, low, size, palette, prefix, detail=None, ao_samples=32):
+    """Normal (incl. procedural detail), AO, part ids, roughness/metal, curvature+noise, position.
+    palette: part -> ((r,g,b) linear, roughness, metallic)."""
+    if detail:
+        set_detail(high, detail)
+    low.data.materials.clear()
+    low.data.materials.append(bpy.data.materials.new("bake_low"))
+    img_n = image(prefix + "_normal", size)
+    bake(high, low, img_n, 'NORMAL')
+    ao = bake(high, low, image(prefix + "_ao", size), 'AO', samples=ao_samples)[..., 0]
+    ids = bake_emit(high, low, image(prefix + "_ids", size),
+                    lambda n, l, c, p: setattr(c, "default_value", (*palette[p][0], 1.0)))[..., :3]
+    pr = bake_emit(high, low, image(prefix + "_props", size),
+                   lambda n, l, c, p: setattr(c, "default_value", (palette[p][1], palette[p][2], 0.0, 1.0)))
+    cv = bake_emit(high, low, image(prefix + "_curv", size), curvature_noise_emit)
+    pos = bake_emit(high, low, image(prefix + "_pos", size), position_emit)
+    P = np.dstack([pos[..., 0] * 3 - 1.5, pos[..., 1] * 2.0, -(pos[..., 2] * 3 - 1.5)])  # Godot x, y, z
+    return {"normal": img_n, "ao": ao, "ids": ids, "rough": pr[..., 0], "metal": pr[..., 1],
+            "curv": cv[..., 0], "nl": cv[..., 1], "nf": cv[..., 2], "pos": P}
+
+
+def part_mask(ids, palette, part, tol=0.03):
+    return (np.abs(ids - np.array(palette[part][0])).sum(-1) < tol).astype(np.float32)
+
+
+def finish_maps(low, prefix, size, albedo_linear, ao, rough, metal, img_n):
+    img_alb = image(prefix + "_albedo", size, data=False)
+    img_orm = image(prefix + "_orm", size)
+    one = np.ones_like(ao)
+    put(img_alb, np.dstack([lin2srgb(albedo_linear), one]))
+    put(img_orm, np.dstack([ao, np.clip(rough, 0.04, 1.0), np.clip(metal, 0.0, 1.0), one]))
+    img_n.name = prefix + "_normal"
+    final_material(low, prefix, img_alb, img_n, img_orm)
+    return img_alb, img_n, img_orm
 
 
 def bake_emit(high, low, img, fn, **kw):
@@ -537,7 +714,25 @@ def export_gltf(path, objects, images):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLTF_SEPARATE', use_selection=True,
                               export_skins=True, export_animations=False, export_yup=True,
                               export_apply=False, export_keep_originals=True, export_texture_dir="")
+    stamp_gltf(path)
     print("VAPIPE exported", path, os.path.getsize(path), "bytes")
+
+
+def stamp_gltf(path):
+    """Godot fingerprints only the .gltf JSON, which is identical between builds when only the
+    .bin (weights, positions) or textures change: stamp their hash into the JSON so edits reimport."""
+    import hashlib
+    import json
+    folder = os.path.dirname(path)
+    with open(path) as f:
+        doc = json.load(f)
+    h = hashlib.sha1()
+    for uri in [b["uri"] for b in doc.get("buffers", [])] + [i["uri"] for i in doc.get("images", []) if "uri" in i]:
+        with open(os.path.join(folder, uri), "rb") as f:
+            h.update(f.read())
+    doc.setdefault("asset", {}).setdefault("extras", {})["content_sha1"] = h.hexdigest()
+    with open(path, "w") as f:
+        json.dump(doc, f, indent=1)
 
 
 def godot_texture_imports(folder, normal_names):

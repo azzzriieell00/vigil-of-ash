@@ -37,6 +37,11 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | BUG-028 | Pipeline | Claws were flung away from the feet: the bend deformer pivots around the object origin, which was the world origin after applying transforms | Clay preview | Claws are curled analytically in local space, then placed |
 | BUG-029 | Animation | Hound "open jaw" poses rotated the jaw *up* into the skull (+X swings a forward-pointing bone upward) — invisible on the primitive body, obvious on a real jaw | Pose render of the skinned model | Jaw angles negated; integration test asserts the bite opens downward |
 | BUG-030 | Tests | Headless dummy renderer logged `material is null` when the hit-flash overlay was applied to a skinned mesh without a material override | Full suite log scan | Single-surface imported meshes get a `material_override` |
+| BUG-031 | Pipeline | Rebuilt models with new skin weights were never re-imported: Godot fingerprints only the `.gltf` JSON, which is identical when just the `.bin` changes | Pose render unchanged after a rebuild; import timestamps | Exporter stamps a hash of the .bin and textures into the glTF; test runner imports twice (scenes after textures) |
+| BUG-032 | Skinning | Thrall's rag skirt flared sideways with every arm swing: distance weighting bound it to the hands hanging beside it | Pose render | Part-aware weights: garments only follow the bones they hang from |
+| BUG-033 | Pipeline | Dark seam/holes down the centre of garments: symmetric QuadriFlow output is two unwelded halves, which split when shells are pushed out | Clay preview | Weld after retopology; humanoid retopo without forced symmetry |
+| BUG-034 | Pipeline | Long spikes shot out of shells at folded corners (Solidify "even thickness") | Clay preview | Even offset off, thickness clamp, dangling faces removed before thickening |
+| BUG-035 | Visual | Thrall read as a black silhouette away from the player: near-black albedos under weak fill light | Acceptance captures | Albedos moved into a plausible PBR range; global fill/SSAO balance is part of the atmosphere pass (KI-015) |
 
 ## Known issues (open)
 
@@ -49,8 +54,9 @@ Real defects found while building and testing the slice. "Found by" says what ca
 | KI-005 | Low | Cape can clip through legs during rolls |
 | KI-006 | Info | Rendering performance on real GPUs is unmeasured (only software rendering available while building) |
 | KI-007 | Info | Game feel has been verified by automated simulation and screenshots, not yet by a human playtest |
-| KI-009 | Medium | Protagonist, thralls, Warden and Calvaine are still primitive-built (the Tallow Hound is now a sculpted, skinned model); with the helm off there is no face (cowl over shadow) |
+| KI-009 | Medium | Protagonist, Warden and Calvaine are still primitive-built (Tallow Hound and Hollow Thrall are now sculpted, skinned models); with the helm off there is no face (cowl over shadow) |
 | KI-013 | Low | Skinned models follow procedural joint animation (no IK foot planting, no muscle/jiggle bones yet); hind legs are modelled straight and bend at the hock |
+| KI-015 | Medium | Level fill light is weak and SSAO strong: dark-clad characters away from the player's ember light read as silhouettes (atmosphere pass) |
 | KI-014 | Info | Models are procedurally sculpted by script (tools/blender), not hand-sculpted by an artist — see VISUAL_OVERHAUL_PLAN.md for what a production art team or licensed scans would add |
 | KI-010 | Low | Hound uses one hitbox at the jaw for all attacks (claw swipes lead with the head) |
 | KI-011 | Low | Breakables and the illusory wall are not part of the baked navmesh (enemies may path into crates) |

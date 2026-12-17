@@ -31,6 +31,9 @@ const JOINT_LAYOUT := {
 }
 const UPPER_BODY: Array[StringName] = [&"Spine", &"Chest", &"Neck", &"Head", &"ShoulderR", &"ElbowR", &"HandR", &"ShoulderL", &"ElbowL", &"HandL"]
 const XFADE := 0.12
+## Sculpted, skinned models built by tools/blender (bones named after JOINT_LAYOUT). Styles without
+## an entry, or whose model is missing, use the primitive body below.
+const MODELS := {&"thrall": "res://assets/models/characters/hollow_thrall/hollow_thrall.gltf"}
 
 var style: StringName = &"knight"
 var joints: Dictionary = {}
@@ -50,6 +53,7 @@ var current_slot: StringName = &""
 var slot_parts: Dictionary = {}
 var cloak_segments: Array[SecondaryMotion] = []
 var inscription_mat: StandardMaterial3D
+var skinned: SkinnedModel
 
 
 func build(rig_style: StringName, weapon_style: StringName) -> void:
@@ -76,7 +80,8 @@ func build(rig_style: StringName, weapon_style: StringName) -> void:
 			ProtagonistBuilder.build(self)
 			set_appearance(&"set_ashen", &"helm_visor")
 		&"thrall":
-			_build_thrall()
+			if not _mount_model():
+				_build_thrall()
 		&"warden":
 			_build_warden()
 		&"statue":
@@ -92,6 +97,28 @@ func build(rig_style: StringName, weapon_style: StringName) -> void:
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flash_mat.albedo_color = Color(1, 0.9, 0.8, 0.0)
 	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+
+
+## Mount the style's skinned model; ember eyes go on the sockets the Blender build recorded.
+func _mount_model() -> bool:
+	var path: String = MODELS.get(style, "")
+	if path == "":
+		return false
+	skinned = SkinnedModel.mount(self, joints, JOINT_LAYOUT, RigPoses.JOINTS, path)
+	if skinned == null:
+		return false
+	var info_path := path.get_basename() + ".json"
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(info_path)) if FileAccess.file_exists(info_path) else {}
+	var bind := {}
+	for j: StringName in RigPoses.JOINTS:
+		var spec: Array = JOINT_LAYOUT[j]
+		bind[j] = (spec[1] as Vector3) + (Vector3.ZERO if spec[0] == &"" else bind[spec[0]])
+	var ember := MaterialLib.emissive(Color(1.0, 0.45, 0.1), 6.0)
+	for e: Dictionary in info.get("eyes", []):
+		var j := StringName(e["joint"])
+		var pos := Vector3(e["position"][0], e["position"][1], e["position"][2]) - (bind[j] as Vector3)
+		ember_parts.append(_p(j, _sph(0.0105), ember, pos))
+	return true
 
 
 func _collect_meshes(n: Node) -> void:
@@ -510,6 +537,8 @@ func apply_pose(pose_name: StringName) -> void:
 	for j: StringName in joints:
 		(joints[j] as Node3D).rotation = (p.get(j, Vector3.ZERO) as Vector3) * RigAnimations.DEG
 	(joints[&"Hips"] as Node3D).position = RigAnimations.HIP_REST + (p.get(&"HipsPos", Vector3.ZERO) as Vector3)
+	if skinned:
+		skinned.sync()
 
 
 func flash(duration := 0.08) -> void:

@@ -6,6 +6,9 @@ set -uo pipefail
 GODOT="${GODOT:-${1:-godot}}"
 cd "$(dirname "$0")/.."
 LOG="$(mktemp)"
+# Two passes: Godot imports scenes (glTF models) after the textures they depend on, and a single
+# --import run can exit after the texture batch.
+"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path . res://tests/test_runner.tscn -- --junit=test-results.xml 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}

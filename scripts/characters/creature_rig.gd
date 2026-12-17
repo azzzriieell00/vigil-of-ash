@@ -55,11 +55,10 @@ const POSES := {
 	&"howl": {&"Spine": Vector3(10, 0, 0), &"Neck": Vector3(75, 0, 0), &"Head": Vector3(15, 0, 0), &"Jaw": Vector3(-35, 0, 0), &"RootPos": Vector3(0, -0.05, 0.05)},
 }
 
-const MODELS := {&"hound": "res://assets/models/creatures/tallow_hound/tallow_hound.gltf"}
+const CREATURE_MODELS := {&"hound": "res://assets/models/creatures/tallow_hound/tallow_hound.gltf"}
 const FLAME_SHADER := preload("res://shaders/flame.gdshader")
 
 var wick_lights: Array[Node3D] = []
-var skinned: SkinnedModel
 
 
 func build(rig_style: StringName, _weapon_style: StringName) -> void:
@@ -79,7 +78,7 @@ func build(rig_style: StringName, _weapon_style: StringName) -> void:
 	grip.name = "Grip"
 	grip.position = Vector3(0, -0.02, -0.12)
 	joints[&"Jaw"].add_child(grip)
-	var model_path: String = MODELS.get(style, "")
+	var model_path: String = CREATURE_MODELS.get(style, "")
 	skinned = SkinnedModel.mount(self, joints, Q_LAYOUT, Q_JOINTS, model_path) if model_path != "" else null
 	if skinned:
 		_build_flames(model_path.get_basename() + ".json")

@@ -14,7 +14,7 @@ types, and a two-phase boss, plus the systems a full game grows from.
 | Combat (light combos, heavy, charged heavy, guard, parry → riposte, backstab, poise, posture, burn) | ✅ Finished | Frame data in `.tres`; animation clips generated from it |
 | Weapons: longsword, dagger, greatsword (each its own moveset) | ✅ Finished | Longsword rune channel glows and casts light; more classes designed, not built |
 | Protagonist "Ashen Vigil" armour: engraved blacksteel + gold filigree, spiked pauldrons, pointed visor with ember eyes, cloak | ✅ Functional / ⚠️ art temporary | Glowing inscriptions, helmet toggle (H), equipment swaps the look, spring-bone cloak |
-| Tallow Hound (original quadruped) + bestiary | ✅ Functional / ⚠️ art temporary | Own 21-joint rig and gait, ambush AI, weak point; bestiary unlocks with kills |
+| Tallow Hound (original quadruped) + bestiary | ✅ Functional / 🟡 sculpted model (procedural) | Sculpted, retopologised, skinned glTF with baked 2K PBR maps (tools/blender); 21-joint rig, ambush AI, weak point |
 | Gothic architecture pass: pointed arches, ribbed vaults, spired towers, rose window, gargoyles, stained-glass light | ✅ Built | Still assembled from primitives, not sculpted kit pieces |
 | Weathering shader (moss, grime, rain streaks, wetness), breakables, illusory wall + secret reliquary | ✅ Finished | |
 | Weapon/world collision (wall recoil), material-aware impacts, surface footsteps, equip-load rolls | ✅ Finished | |
@@ -26,7 +26,7 @@ types, and a two-phase boss, plus the systems a full game grows from.
 | Save system (versioned, checksummed, backup, migration, validation) | ✅ Finished | |
 | HUD, title screen, pause, settings (Low/Medium/High/Ultra), lantern & inventory menus | ✅ Finished | |
 | VFX (trails, sparks, fire, shockwaves, fog shafts, ash) | ✅ Finished | |
-| **Character & creature models** | ⚠️ Temporary | Procedural PBR primitives, **not realistic**: no sculpting, skin, hair strands or face. Swap plan in `documentation/ASSET_PIPELINE.md` |
+| **Character & creature models** | 🟡 In progress (brief 30) | Hound and Hollow Thrall are now sculpted, skinned, PBR-baked models from the scripted Blender pipeline; protagonist, Warden and Calvaine are still primitives. Procedural sculpting is not an artist's hand sculpt — see `documentation/VISUAL_OVERHAUL_PLAN.md` |
 | **Animation** | ⚠️ Temporary | Procedural poses; timing-accurate but stiff, foot sliding, no IK |
 | **Sound & music** | ⚠️ Placeholder | All synthesized in `tools/generate_audio.py`; not recorded Foley or a composed score |
 | **Voice acting** | ❌ None | Boss lines are subtitles only |

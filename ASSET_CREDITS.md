@@ -19,9 +19,10 @@ a documented replacement path (documentation/ASSET_PIPELINE.md).
 | 10 PBR texture sets (`assets/textures/*`) — castle wall, cathedral stone, flagstone, cobblestone, old wood, steel, blackened bronze, cloth, ash ground, bark | `tools/generate_textures.py`: seeded FFT noise, ashlar/Voronoi layouts, height→normal | Temporary but production-usable at 512²; replace with authored/scanned 2K sets |
 | Engraved blacksteel PBR set (albedo, normal, roughness, metallic, emission) | `tools/generate_textures.py`: procedural filigree scrolls and rune glyph bands | Temporary but usable |
 | Ashen Vigil protagonist armour | Runtime primitives with the engraved set (`protagonist_builder.gd`); designed after the user's mood references, not copied from them | **Temporary** |
-| Tallow Hound | Runtime primitives on a quadruped rig (`creature_rig.gd`); original design | **Temporary** |
+| Tallow Hound model | Procedurally sculpted, retopologised, baked and rigged in Blender by `tools/blender/build_hound.py` (original design; no external meshes or scans) | **Production pipeline, procedural** — not hand-sculpted |
+| Hollow Thrall model | Same pipeline, `tools/blender/build_thrall.py`: body, garments (shells), corroded armour, baked cloth/rust/leather detail | **Production pipeline, procedural** — not hand-sculpted |
 | New SFX: wood break, wall clang, thunder, rain loop, earth/wood footsteps, hound growl/snarl/howl/bite | `tools/generate_audio.py` | Placeholder |
-| Knight, Hollow Thrall, Calvaine models | Built at runtime from PBR-textured primitives (`scripts/characters/knight_rig.gd`) | **Temporary** — not realistic; replace with skinned Blender characters |
+| Knight statues, Warden, Calvaine models | Built at runtime from PBR-textured primitives (`scripts/characters/knight_rig.gd`); primitive Hollow Thrall body kept only as a fallback | **Temporary** — next in the visual overhaul |
 | All character animation | Hand-authored pose library + procedural gait/attack clip builder (`rig_poses.gd`, `rig_animations.gd`) | **Temporary** — functional and timing-accurate; replace with mocap/keyframed clips |
 | Weapons (longsword, dagger, thrall blade, the Clapper) | Runtime primitive assemblies (`weapon_visual.gd`) | Temporary |
 | Level architecture and props | Modular runtime builder (`level_builder.gd`) | Temporary blockout-plus; replace with modular kit meshes |

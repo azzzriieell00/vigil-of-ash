@@ -1,0 +1,504 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v4.0.44",
+  "version": "2.0",
+  "extras": {
+   "content_sha1": "2dd9e6a590a39b5602a84b24ea105ce2d2b86707"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    18
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "Head",
+   "rotation": [
+    -0.024976592510938644,
+    0,
+    0,
+    0.9996880292892456
+   ],
+   "translation": [
+    0,
+    0.0700000524520874,
+    0
+   ]
+  },
+  {
+   "children": [
+    0
+   ],
+   "name": "Neck",
+   "translation": [
+    0,
+    0.2700001001358032,
+    0
+   ]
+  },
+  {
+   "name": "HandR",
+   "rotation": [
+    0.04981368035078049,
+    0,
+    0,
+    0.9987585544586182
+   ],
+   "translation": [
+    0,
+    0.27000004053115845,
+    0
+   ]
+  },
+  {
+   "children": [
+    2
+   ],
+   "name": "ElbowR",
+   "rotation": [
+    0,
+    4.371138828673793e-08,
+    0,
+    1
+   ],
+   "translation": [
+    0,
+    0.2999999523162842,
+    1.7763568394002505e-15
+   ]
+  },
+  {
+   "children": [
+    3
+   ],
+   "name": "ShoulderR",
+   "rotation": [
+    1,
+    0,
+    -4.371138828673793e-08,
+    0
+   ],
+   "translation": [
+    0.23499999940395355,
+    0.19000005722045898,
+    0
+   ]
+  },
+  {
+   "name": "HandL",
+   "rotation": [
+    0.04981368035078049,
+    0,
+    0,
+    0.9987585544586182
+   ],
+   "translation": [
+    0,
+    0.27000004053115845,
+    0
+   ]
+  },
+  {
+   "children": [
+    5
+   ],
+   "name": "ElbowL",
+   "rotation": [
+    0,
+    4.371138828673793e-08,
+    0,
+    1
+   ],
+   "translation": [
+    0,
+    0.2999999523162842,
+    -1.7763568394002505e-15
+   ]
+  },
+  {
+   "children": [
+    6
+   ],
+   "name": "ShoulderL",
+   "rotation": [
+    1,
+    0,
+    -4.371138828673793e-08,
+    0
+   ],
+   "translation": [
+    -0.23499999940395355,
+    0.19000005722045898,
+    0
+   ]
+  },
+  {
+   "children": [
+    1,
+    4,
+    7
+   ],
+   "name": "Chest",
+   "scale": [
+    1,
+    0.9999999403953552,
+    1
+   ],
+   "translation": [
+    0,
+    0.24000000953674316,
+    0
+   ]
+  },
+  {
+   "children": [
+    8
+   ],
+   "name": "Spine",
+   "translation": [
+    0,
+    0.10000002384185791,
+    0
+   ]
+  },
+  {
+   "name": "FootR",
+   "rotation": [
+    0.622551441192627,
+    0,
+    0,
+    0.7825788855552673
+   ],
+   "scale": [
+    1,
+    0.9999999403953552,
+    0.9999999403953552
+   ],
+   "translation": [
+    0,
+    0.4300000071525574,
+    0
+   ]
+  },
+  {
+   "children": [
+    10
+   ],
+   "name": "KneeR",
+   "rotation": [
+    0,
+    4.371138828673793e-08,
+    0,
+    1
+   ],
+   "translation": [
+    0,
+    0.4399999976158142,
+    0
+   ]
+  },
+  {
+   "children": [
+    11
+   ],
+   "name": "ThighR",
+   "rotation": [
+    1,
+    0,
+    -4.371138828673793e-08,
+    0
+   ],
+   "translation": [
+    0.10999999940395355,
+    -0.050000011920928955,
+    0
+   ]
+  },
+  {
+   "name": "FootL",
+   "rotation": [
+    0.622551441192627,
+    0,
+    0,
+    0.7825788855552673
+   ],
+   "scale": [
+    1,
+    0.9999999403953552,
+    0.9999999403953552
+   ],
+   "translation": [
+    0,
+    0.4300000071525574,
+    0
+   ]
+  },
+  {
+   "children": [
+    13
+   ],
+   "name": "KneeL",
+   "rotation": [
+    0,
+    4.371138828673793e-08,
+    0,
+    1
+   ],
+   "translation": [
+    0,
+    0.4399999976158142,
+    0
+   ]
+  },
+  {
+   "children": [
+    14
+   ],
+   "name": "ThighL",
+   "rotation": [
+    1,
+    0,
+    -4.371138828673793e-08,
+    0
+   ],
+   "translation": [
+    -0.10999999940395355,
+    -0.050000011920928955,
+    0
+   ]
+  },
+  {
+   "children": [
+    9,
+    12,
+    15
+   ],
+   "name": "Hips",
+   "translation": [
+    0,
+    0.9800000190734863,
+    0
+   ]
+  },
+  {
+   "mesh": 0,
+   "name": "HollowThrall",
+   "skin": 0
+  },
+  {
+   "children": [
+    17,
+    16
+   ],
+   "name": "Armature"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "HollowThrall",
+   "normalTexture": {
+    "index": 0
+   },
+   "occlusionTexture": {
+    "index": 1
+   },
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 2
+    },
+    "metallicRoughnessTexture": {
+     "index": 1
+    }
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "body_graph.001",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "JOINTS_0": 3,
+      "WEIGHTS_0": 4
+     },
+     "indices": 5,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "sampler": 0,
+   "source": 0
+  },
+  {
+   "sampler": 0,
+   "source": 1
+  },
+  {
+   "sampler": 0,
+   "source": 2
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/png",
+   "name": "HollowThrall_normal",
+   "uri": "HollowThrall_normal.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "HollowThrall_orm",
+   "uri": "HollowThrall_orm.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "HollowThrall_albedo",
+   "uri": "HollowThrall_albedo.png"
+  }
+ ],
+ "skins": [
+  {
+   "inverseBindMatrices": 6,
+   "joints": [
+    16,
+    9,
+    8,
+    1,
+    0,
+    4,
+    3,
+    2,
+    7,
+    6,
+    5,
+    12,
+    11,
+    10,
+    15,
+    14,
+    13
+   ],
+   "name": "Armature"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 40636,
+   "max": [
+    0.2936427593231201,
+    1.927473783493042,
+    0.19559720158576965
+   ],
+   "min": [
+    -0.3043224513530731,
+    -0.006368090398609638,
+    -0.1882483810186386
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 40636,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 40636,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5121,
+   "count": 40636,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 40636,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 167244,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 17,
+   "type": "MAT4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 487632,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 487632,
+   "byteOffset": 487632,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 325088,
+   "byteOffset": 975264,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 162544,
+   "byteOffset": 1300352,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 650176,
+   "byteOffset": 1462896,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 334488,
+   "byteOffset": 2113072,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1088,
+   "byteOffset": 2447560
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 2448648,
+   "uri": "hollow_thrall.bin"
+  }
+ ]
+}

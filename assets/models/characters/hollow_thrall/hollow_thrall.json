@@ -1,0 +1,24 @@
+{
+ "eyes": [
+  {
+   "joint": "Head",
+   "position": [
+    0.03200000151991844,
+    1.7580000162124634,
+    -0.07110071992874145
+   ]
+  },
+  {
+   "joint": "Head",
+   "position": [
+    -0.03200000151991844,
+    1.7580000162124634,
+    -0.07063854551315307
+   ]
+  }
+ ],
+ "source": "tools/blender/build_thrall.py",
+ "texture_size": 2048,
+ "triangles": 55748,
+ "high_poly_triangles": 330584
+}

@@ -13,13 +13,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   ≈730k-triangle sculpt, 2048² maps): sloping hyena back, deep narrow chest, tucked waist, rib ridges,
   dorsal spines, charred skull plates, hollow sockets, separate jaw with a crowded grin, jointed toes
   with hooked claws, belly drips and spine candles.
+- **Hollow Thrall rebuilt** as a sculpted, skinned humanoid (≈56k-triangle game mesh, 2048² maps): emaciated
+  body, deep cowl over a void face with ember eyes, mantle, torn gambeson exposing the ribs, rag-strip
+  skirt, trousers and grave-cloth wraps, corroded cuirass with a medial ridge, left pauldron and lame,
+  greaves and knee cops, leather belt, pouch and bracers. Garments are shells lifted off the body;
+  cloth weave, rust pitting, leather grain and skin wrinkles are baked procedural detail.
 - `SkinnedModel`: drives imported skeletons from the existing procedural joints, so animation, poses,
   sockets and AI are unchanged; primitive body kept as an automatic fallback.
 - Flame shader for wicks (upright billboard, hot core, flicker); subsurface wax shading.
 - Visual acceptance tool `tools/creature_shots` (close / gameplay / far, ash / storm / interior,
-  animation frames, combat) and `tools/model_check.gd` (bones, skin, maps); 1 new integration test.
+  animation frames, combat) and `tools/model_check.gd` (bones, skin, maps); 2 new integration tests (75).
 ### Fixed
-- BUG-024 … BUG-030 (bake pipeline, hound jaw direction, headless material error).
+- BUG-024 … BUG-035 (bake pipeline, re-import of rebuilt models, garment weights, retopo seams,
+  solidify spikes, hound jaw direction, headless material error, near-black albedos).
 
 ## [0.3.0] — 2026-12-17
 ### Added

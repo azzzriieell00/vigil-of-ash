@@ -60,6 +60,12 @@ func _orbit(target: Vector3, yaw_deg: float, pitch_deg: float, dist: float, fov 
 	_look(target + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist, target, fov)
 
 
+## World yaw (degrees, _orbit convention) of the direction the enemy faces.
+func _front_yaw(e: Enemy) -> float:
+	var f := e.forward()
+	return rad_to_deg(atan2(f.x, f.z))
+
+
 func _run() -> void:
 	world = (load("res://scenes/main/game.tscn") as PackedScene).instantiate()
 	add_child(world)
@@ -89,18 +95,25 @@ func _run() -> void:
 
 func _views_and_anim() -> void:
 	# --- outdoors (ash), standing: close-up, body, gameplay distance, far
-	var h := _spawn(Vector3(-3, 0, -12), 140)
+	var h := _spawn(Vector3(-3, 0, -12), 0)   # facing the gatehouse braziers
 	await _wait(0.6)
 	var head: Vector3 = (h.rig.joints[&"Head"] as Node3D).global_position
 	var chest: Vector3 = (h.rig.joints[&"Chest"] as Node3D).global_position
 	var mid: Vector3 = (h.rig.joints[&"Spine"] as Node3D).global_position
-	_orbit(head + Vector3(0, -0.02, 0), 100, 8, 0.75, 45)
+	var front := _front_yaw(h)
+	var size := head.y - h.global_position.y          # scale framing to the enemy's height
+	# as in a real encounter: the keeper stands facing it (their ember inscriptions light the scene)
+	var p := world.player
+	p.global_position = h.global_position + h.forward() * 2.4 + Vector3.UP * 0.1
+	p.model.rotation.y = atan2(h.forward().x, h.forward().z)
+	await _wait(0.3)
+	_orbit(head + Vector3(0, 0.02, 0), front + 35, 6, 0.3 + size * 0.45, 45)
 	await _shot("c1_closeup_head")
-	_orbit(chest, 160, 12, 1.4, 45)
+	_orbit(chest, front + 55, 10, 0.5 + size * 0.9, 45)
 	await _shot("c2_closeup_body")
-	_orbit(mid + Vector3(0, 0.6, 0), 120, 12, 4.0, 60)
+	_orbit(mid + Vector3(0, 0.6, 0), front + 40, 12, 4.0, 60)
 	await _shot("c3_gameplay_distance")
-	_orbit(mid, 110, 10, 15.0, 55)
+	_orbit(mid, front + 30, 10, 15.0, 55)
 	await _shot("c4_long_distance")
 
 	# --- animation: trot cycle and a bite, frozen AI, rig driven directly
